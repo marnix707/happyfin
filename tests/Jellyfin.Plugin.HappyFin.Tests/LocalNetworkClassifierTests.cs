@@ -1,8 +1,8 @@
 using System.Net;
-using Jellyfin.Plugin.NepHub.Services.StreamLimit;
+using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 using Xunit;
 
-namespace Jellyfin.Plugin.NepHub.Tests;
+namespace Jellyfin.Plugin.HappyFin.Tests;
 
 public class LocalNetworkClassifierTests
 {

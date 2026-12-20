@@ -1,4 +1,4 @@
-namespace Jellyfin.Plugin.NepHub.Services.StreamLimit;
+namespace Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 
 /// <summary>Eén lopende stream (sessie die iets afspeelt), zoals de enforcer hem ziet.</summary>
 /// <param name="SessionId">Jellyfin-sessie-id.</param>

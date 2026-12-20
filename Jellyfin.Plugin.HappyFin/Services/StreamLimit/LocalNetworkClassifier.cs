@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 
-namespace Jellyfin.Plugin.NepHub.Services.StreamLimit;
+namespace Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 
 /// <summary>
 /// Bepaalt of een client-IP "lokaal" is. Lokale streams tellen niet mee voor de limiet en

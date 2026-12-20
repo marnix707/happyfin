@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Jellyfin.Plugin.NepHub\Jellyfin.Plugin.NepHub.csproj" />
+    <ProjectReference Include="..\..\Jellyfin.Plugin.HappyFin\Jellyfin.Plugin.HappyFin.csproj" />
   </ItemGroup>
 
 </Project>

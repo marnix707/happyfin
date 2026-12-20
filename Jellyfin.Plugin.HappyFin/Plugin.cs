@@ -1,10 +1,10 @@
-using Jellyfin.Plugin.NepHub.Configuration;
+using Jellyfin.Plugin.HappyFin.Configuration;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Model.Plugins;
 using MediaBrowser.Model.Serialization;
 
-namespace Jellyfin.Plugin.NepHub;
+namespace Jellyfin.Plugin.HappyFin;
 
 /// <summary>
 /// Eén plugin die alle kleine huis-features bundelt. De features zelf staan los van elkaar
@@ -33,14 +33,14 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public static Plugin? Instance { get; private set; }
 
     /// <inheritdoc />
-    public override string Name => "NepHub";
+    public override string Name => "HappyFin";
 
     /// <inheritdoc />
     public override Guid Id => PluginGuid;
 
     /// <inheritdoc />
     public override string Description =>
-        "Huis-features voor de eigen Jellyfin-server: streamlimiet (en later meer).";
+        "Home features for your own Jellyfin server: stream limit (more to come).";
 
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages()

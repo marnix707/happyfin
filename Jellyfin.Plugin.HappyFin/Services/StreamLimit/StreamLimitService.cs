@@ -1,13 +1,15 @@
 using System.Globalization;
 using System.Threading.Channels;
-using Jellyfin.Plugin.NepHub.Configuration;
+using Jellyfin.Plugin.HappyFin.Configuration;
+using Jellyfin.Plugin.HappyFin.Localization;
+using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Session;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Jellyfin.Plugin.NepHub.Services.StreamLimit;
+namespace Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 
 /// <summary>
 /// Feature 1: serverbreed maximum aantal gelijktijdige EXTERNE streams.
@@ -28,6 +30,7 @@ public sealed class StreamLimitService : BackgroundService
     private readonly ISessionManager _sessionManager;
     private readonly ILogger<StreamLimitService> _logger;
     private readonly Func<PluginConfiguration?> _getConfig;
+    private readonly Func<string?> _getCulture;
     private readonly StreamLimitEnforcer _enforcer = new();
 
     // Capaciteit 1 + DropWrite: tien events vlak na elkaar leiden tot één extra controle.
@@ -41,8 +44,15 @@ public sealed class StreamLimitService : BackgroundService
     private (bool Enabled, bool DryRun, int Limit)? _lastLoggedSettings;
 
     /// <summary>Wordt via dependency injection door Jellyfin aangemaakt.</summary>
-    public StreamLimitService(ISessionManager sessionManager, ILogger<StreamLimitService> logger)
-        : this(sessionManager, logger, () => Plugin.Instance?.Configuration)
+    public StreamLimitService(
+        ISessionManager sessionManager,
+        ILogger<StreamLimitService> logger,
+        IServerConfigurationManager serverConfiguration)
+        : this(
+            sessionManager,
+            logger,
+            () => Plugin.Instance?.Configuration,
+            () => serverConfiguration.Configuration.UICulture)
     {
     }
 
@@ -53,8 +63,10 @@ public sealed class StreamLimitService : BackgroundService
     internal StreamLimitService(
         ISessionManager sessionManager,
         ILogger<StreamLimitService> logger,
-        Func<PluginConfiguration?> getConfig)
+        Func<PluginConfiguration?> getConfig,
+        Func<string?>? getCulture = null)
     {
+        _getCulture = getCulture ?? (() => null);
         _sessionManager = sessionManager;
         _logger = logger;
         _getConfig = getConfig;
@@ -70,7 +82,7 @@ public sealed class StreamLimitService : BackgroundService
     {
         _sessionManager.PlaybackStart += OnPlaybackStart;
         _sessionManager.PlaybackStopped += OnPlaybackStopped;
-        _logger.LogInformation("Streamlimiet-service gestart (staat standaard uit; zie instellingenpagina).");
+        _logger.LogInformation("Stream limit service started (disabled by default; see the settings page).");
         return base.StartAsync(cancellationToken);
     }
 
@@ -84,7 +96,7 @@ public sealed class StreamLimitService : BackgroundService
         }
         finally
         {
-            _logger.LogInformation("Streamlimiet-service gestopt.");
+            _logger.LogInformation("Stream limit service stopped.");
         }
     }
 
@@ -115,7 +127,7 @@ public sealed class StreamLimitService : BackgroundService
                 catch (Exception ex)
                 {
                     // Een fout in één ronde mag de service niet laten stoppen.
-                    _logger.LogError(ex, "Fout tijdens streamlimiet-controle; volgende ronde probeert opnieuw.");
+                    _logger.LogError(ex, "Error during stream limit check; the next round tries again.");
                 }
             }
         }
@@ -166,19 +178,19 @@ public sealed class StreamLimitService : BackgroundService
                 // het IP dat Jellyfin ziet ook echt het IP van de kijker is.
                 var (isExternal, label) = Classify(session, GetClassifier(config));
                 _logger.LogInformation(
-                    "Playback gestart: gebruiker {User}, client {Client} ({Device}), IP {Ip} => {Kind}.",
+                    "Playback started: user {User}, client {Client} ({Device}), IP {Ip} => {Kind}.",
                     session.UserName,
                     session.Client,
                     session.DeviceName,
                     label,
-                    isExternal ? "EXTERN (telt mee)" : "lokaal (telt niet mee)");
+                    isExternal ? "EXTERNAL (counts)" : "local (does not count)");
             }
 
             _wake.Writer.TryWrite(true);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Fout in PlaybackStart-handler van streamlimiet.");
+            _logger.LogError(ex, "Error in stream limit PlaybackStart handler.");
         }
     }
 
@@ -195,7 +207,7 @@ public sealed class StreamLimitService : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Fout in PlaybackStopped-handler van streamlimiet.");
+            _logger.LogError(ex, "Error in stream limit PlaybackStopped handler.");
         }
     }
 
@@ -206,7 +218,7 @@ public sealed class StreamLimitService : BackgroundService
         {
             if (_lastLoggedSettings is { Enabled: true })
             {
-                _logger.LogInformation("Streamlimiet is uitgeschakeld.");
+                _logger.LogInformation("Stream limit disabled.");
                 _enforcer.Reset();
             }
 
@@ -219,9 +231,9 @@ public sealed class StreamLimitService : BackgroundService
         if (_lastLoggedSettings != settings)
         {
             _logger.LogInformation(
-                "Streamlimiet ingeschakeld: limiet {Limit} externe streams, modus {Mode}.",
+                "Stream limit enabled: limit {Limit} external streams, mode {Mode}.",
                 effectiveLimit,
-                config.StreamLimitDryRun ? "PROEFDRAAIEN (er wordt niets gestopt)" : "ACTIEF (streams worden gestopt)");
+                config.StreamLimitDryRun ? "DRY RUN (nothing is stopped)" : "ACTIVE (streams are stopped)");
             _lastLoggedSettings = settings;
         }
 
@@ -249,7 +261,7 @@ public sealed class StreamLimitService : BackgroundService
 
             case EnforcementAction.GiveUp when sessionsById.TryGetValue(result.SessionId!, out var stuck):
                 _logger.LogWarning(
-                    "Streamlimiet: deze stream reageert niet op stoppen en wordt na {Max} pogingen met rust gelaten: {Stream}.",
+                    "Stream limit: this stream does not respond to stop and is left alone after {Max} attempts: {Stream}.",
                     StreamLimitEnforcer.MaxStopAttempts,
                     Describe(stuck));
                 break;
@@ -267,7 +279,7 @@ public sealed class StreamLimitService : BackgroundService
         if (config.StreamLimitDryRun)
         {
             _logger.LogWarning(
-                "PROEFDRAAIEN: deze stream zou nu gestopt worden ({Count} externe streams, limiet {Limit}): {Stream}. Er is niets gestopt.",
+                "DRY RUN: this stream would be stopped now ({Count} external streams, limit {Limit}): {Stream}. Nothing was stopped.",
                 result.CountedExternalStreams,
                 result.Limit,
                 description);
@@ -279,7 +291,7 @@ public sealed class StreamLimitService : BackgroundService
         if (!session.SupportsRemoteControl)
         {
             _logger.LogWarning(
-                "Streamlimiet: stream kan niet gestopt worden (client ondersteunt geen remote control), poging {Attempt}/{Max}: {Stream}.",
+                "Stream limit: stream cannot be stopped (client does not support remote control), attempt {Attempt}/{Max}: {Stream}.",
                 result.Attempt,
                 StreamLimitEnforcer.MaxStopAttempts,
                 description);
@@ -287,7 +299,7 @@ public sealed class StreamLimitService : BackgroundService
         }
 
         _logger.LogWarning(
-            "Streamlimiet: {Count} externe streams > limiet {Limit}. Nieuwste externe stream wordt gestopt (poging {Attempt}/{Max}): {Stream}.",
+            "Stream limit: {Count} external streams > limit {Limit}. Stopping the newest external stream (attempt {Attempt}/{Max}): {Stream}.",
             result.CountedExternalStreams,
             result.Limit,
             result.Attempt,
@@ -298,11 +310,13 @@ public sealed class StreamLimitService : BackgroundService
         {
             try
             {
+                // Empty setting = built-in text in the server's UI language; a custom text is sent as is.
+                var culture = _getCulture();
                 var text = string.IsNullOrWhiteSpace(config.StreamLimitMessageText)
-                    ? new PluginConfiguration().StreamLimitMessageText
+                    ? Strings.Get(Strings.StreamLimitMessageText, culture)
                     : config.StreamLimitMessageText;
                 var header = string.IsNullOrWhiteSpace(config.StreamLimitMessageHeader)
-                    ? new PluginConfiguration().StreamLimitMessageHeader
+                    ? Strings.Get(Strings.StreamLimitMessageHeader, culture)
                     : config.StreamLimitMessageHeader;
 
                 await _sessionManager.SendMessageCommand(
@@ -319,7 +333,7 @@ public sealed class StreamLimitService : BackgroundService
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // Een mislukte melding mag het stoppen niet tegenhouden.
-                _logger.LogWarning(ex, "Streamlimiet: melding aan kijker mislukt (de stream wordt wel gestopt).");
+                _logger.LogWarning(ex, "Stream limit: notifying the viewer failed (the stream is still stopped).");
             }
         }
 
@@ -335,7 +349,7 @@ public sealed class StreamLimitService : BackgroundService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "Streamlimiet: stop-commando mislukt voor {Stream}.", description);
+            _logger.LogWarning(ex, "Stream limit: stop command failed for {Stream}.", description);
         }
     }
 
@@ -348,14 +362,14 @@ public sealed class StreamLimitService : BackgroundService
     {
         if (!LocalNetworkClassifier.TryParseAddress(session.RemoteEndPoint, out var address))
         {
-            return (false, $"onbekend ('{session.RemoteEndPoint}', behandeld als lokaal)");
+            return (false, $"unknown ('{session.RemoteEndPoint}', treated as local)");
         }
 
         return (!classifier.IsLocal(address), address.ToString());
     }
 
     private static string Describe(SessionInfo session) =>
-        $"gebruiker {session.UserName}, client {session.Client} ({session.DeviceName}), IP {session.RemoteEndPoint}";
+        $"user {session.UserName}, client {session.Client} ({session.DeviceName}), IP {session.RemoteEndPoint}";
 
     private LocalNetworkClassifier GetClassifier(PluginConfiguration config)
     {
@@ -371,7 +385,7 @@ public sealed class StreamLimitService : BackgroundService
                 foreach (var entry in _classifier.InvalidEntries)
                 {
                     _logger.LogWarning(
-                        "Streamlimiet: ongeldig of te breed netwerk in 'Extra lokale netwerken' genegeerd: '{Entry}'.",
+                        "Stream limit: invalid or too broad network in 'Extra local networks' ignored: '{Entry}'.",
                         entry);
                 }
             }

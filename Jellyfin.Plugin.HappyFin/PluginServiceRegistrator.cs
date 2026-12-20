@@ -1,9 +1,9 @@
-using Jellyfin.Plugin.NepHub.Services.StreamLimit;
+using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Jellyfin.Plugin.NepHub;
+namespace Jellyfin.Plugin.HappyFin;
 
 /// <summary>
 /// Meldt de achtergrond-services van de features aan bij de Jellyfin-host.

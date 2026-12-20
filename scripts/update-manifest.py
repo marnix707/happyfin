@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Voegt een versie toe aan manifest.json (het Jellyfin plugin-repository-manifest).
+"""Adds a version to manifest.json (the Jellyfin plugin repository manifest).
 
-Gebruik: update-manifest.py <zip> <repo owner/naam> <tag>
-Metadata (naam, GUID, versie, targetAbi, ...) komt uit build.yaml, de checksum (MD5, zo eist Jellyfin het)
-wordt uit de zip berekend. Draait in de release-workflow; lokaal te proberen op een kopie.
+Usage: update-manifest.py <zip> <repo owner/naam> <tag>
+Metadata (name, GUID, version, targetAbi, ...) comes from build.yaml; the checksum (MD5, as Jellyfin requires)
+is computed from the zip. Runs in the release workflow; can be tried locally on a copy.
 """
 import datetime, hashlib, json, os, re, sys
 
@@ -33,7 +33,7 @@ if plugin is None:
               "category": meta.get("category", "General"), "versions": []}
     manifest.append(plugin)
 plugin["versions"] = [v for v in plugin["versions"] if v["version"] != version]
-plugin["versions"].insert(0, entry)   # nieuwste bovenaan
+plugin["versions"].insert(0, entry)   # newest first
 json.dump(manifest, open("manifest.json", "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 open("manifest.json", "a").write("\n")
 print(f"manifest.json: {meta['name']} {version} (md5 {md5})")

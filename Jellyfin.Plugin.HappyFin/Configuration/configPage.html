@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>HappyFin</title>
+</head>
+<body>
+<div id="HappyFinConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">HappyFin</h2>
+
+            <form id="HappyFinConfigForm">
+
+                <!-- ============================================================
+                     Feature 1: Stream limit
+                     Every feature gets its own <fieldset>. Add the next feature as a separate block,
+                     give its fields the same prefix as in PluginConfiguration.cs (e.g. "WelcomeMessage...")
+                     and add its texts to the dictionary in the script below (en + nl).
+                     Texts: data-i18n (HTML), data-i18n-placeholder (placeholder).
+                     ============================================================ -->
+                <fieldset id="section-streamlimit" class="verticalSection-extrabottompadding">
+                    <legend><h3 data-i18n="sl.title"></h3></legend>
+
+                    <div class="fieldDescription" data-i18n="sl.intro"></div>
+                    <br>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="StreamLimitEnabled" type="checkbox" is="emby-checkbox" />
+                            <span data-i18n="sl.enabled"></span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription" data-i18n="sl.enabled.help"></div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="StreamLimitDryRun" type="checkbox" is="emby-checkbox" />
+                            <span data-i18n="sl.dryrun"></span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription" data-i18n="sl.dryrun.help"></div>
+                    </div>
+
+                    <div id="StreamLimitModeHint" class="fieldDescription" style="margin: 0.5em 0 1em; font-weight: bold;"></div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitMaxExternalStreams" data-i18n="sl.max"></label>
+                        <input id="StreamLimitMaxExternalStreams" type="number" is="emby-input" min="1" max="100" step="1" required />
+                        <div class="fieldDescription" data-i18n="sl.max.help"></div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitExtraLocalNetworks" data-i18n="sl.extra"></label>
+                        <input id="StreamLimitExtraLocalNetworks" type="text" is="emby-input" placeholder="100.64.0.0/10, 10.8.0.5" />
+                        <div class="fieldDescription" data-i18n="sl.extra.help"></div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="StreamLimitNotifyViewer" type="checkbox" is="emby-checkbox" />
+                            <span data-i18n="sl.notify"></span>
+                        </label>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitMessageHeader" data-i18n="sl.header"></label>
+                        <input id="StreamLimitMessageHeader" type="text" is="emby-input" maxlength="100" />
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitMessageText" data-i18n="sl.text"></label>
+                        <input id="StreamLimitMessageText" type="text" is="emby-input" maxlength="300" />
+                        <div class="fieldDescription" data-i18n="sl.text.help"></div>
+                    </div>
+
+                    <div class="fieldDescription" style="margin-top: 1em;" data-i18n="sl.proxy"></div>
+                </fieldset>
+
+                <!-- Next features go here as their own <fieldset>. -->
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <span data-i18n="save"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            // Must equal Plugin.PluginGuid in Plugin.cs. DO NOT CHANGE.
+            var pluginId = '26d9cb8d-d7a1-4fdf-9d61-719c87574950';
+            var page = document.querySelector('#HappyFinConfigPage');
+            var form = document.querySelector('#HappyFinConfigForm');
+
+            function $(id) { return page.querySelector('#' + id); }
+
+            // ---------- Translations ----------
+            // The page follows the language of the admin's Jellyfin web client (<html lang>), falling back to
+            // the browser language, then English. Add a language: copy the 'en' block and translate it.
+            // Values are our own constants (they may contain markup); never put user input in here.
+            var STRINGS = {
+                en: {
+                    'save': 'Save',
+                    'sl.title': 'Stream limit',
+                    'sl.intro': 'Limits the number of simultaneous streams from <strong>outside</strong> the local network. Local streams (RFC1918) do not count and are never stopped. When the limit is exceeded, the <strong>newest</strong> external stream gets a message and is stopped.',
+                    'sl.enabled': 'Enable stream limit',
+                    'sl.enabled.help': 'Off by default, so a freshly installed plugin never stops streams right away.',
+                    'sl.dryrun': 'Dry run (only log, stop nothing)',
+                    'sl.dryrun.help': 'Recommended the first time. For every playback start the Jellyfin log shows which IP is seen and whether it counts as local or external, and which stream <em>would</em> be stopped. Only turn this off when that looks right.',
+                    'sl.max': 'Maximum number of simultaneous external streams',
+                    'sl.max.help': 'Minimum 1. A lower value is raised to 1 by the plugin, so a typo cannot block all external streams.',
+                    'sl.extra': 'Extra networks that count as local (optional)',
+                    'sl.extra.help': 'In addition to 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local and IPv6 ULA. Separate with commas. Handy for Tailscale (100.64.0.0/10). Ranges that are too broad (smaller than /8) are rejected and logged.',
+                    'sl.notify': 'Send the viewer a message before the stream is stopped',
+                    'sl.header': 'Message title',
+                    'sl.header.placeholder': 'Stream limit reached',
+                    'sl.text': 'Message text',
+                    'sl.text.placeholder': '{limit} people are already watching from outside the network. Please try again later.',
+                    'sl.text.help': '<code>{limit}</code> is replaced by the configured limit. Leave title and text empty to use the built-in message in the server language (English or Dutch); a text you type is sent as it is.',
+                    'sl.proxy': '<strong>Note:</strong> if Jellyfin runs behind a reverse proxy or tunnel, add the address of that proxy under Dashboard &rarr; Networking &rarr; <em>Known proxies</em>. Otherwise Jellyfin sees the (local) IP of the proxy, every external viewer looks local, and the limit does nothing. Check this with the dry run.',
+                    'status.off': 'Status: OFF. Nothing happens.',
+                    'status.dry': 'Status: DRY RUN. Log lines only, nothing is stopped.',
+                    'status.active': 'Status: ACTIVE. Excess external streams are stopped.'
+                },
+                nl: {
+                    'save': 'Opslaan',
+                    'sl.title': 'Streamlimiet',
+                    'sl.intro': 'Beperkt het aantal gelijktijdige streams van <strong>buiten</strong> het lokale netwerk. Lokale streams (RFC1918) tellen niet mee en worden nooit gestopt. Bij overschrijding krijgt de <strong>nieuwste</strong> externe stream een melding en wordt hij gestopt.',
+                    'sl.enabled': 'Streamlimiet inschakelen',
+                    'sl.enabled.help': 'Staat standaard uit, zodat een nieuw ge\u00efnstalleerde plugin nooit meteen streams stopt.',
+                    'sl.dryrun': 'Proefdraaien (alleen loggen, niets stoppen)',
+                    'sl.dryrun.help': 'Aanbevolen voor de eerste keer. In het Jellyfin-logboek zie je per afspeelstart welk IP gezien wordt en of het als lokaal of extern geldt, en welke stream gestopt <em>zou</em> worden. Zet dit pas uit als dat klopt.',
+                    'sl.max': 'Maximaal aantal gelijktijdige externe streams',
+                    'sl.max.help': 'Minimaal 1. Een lagere waarde wordt door de plugin automatisch naar 1 gezet, zodat een typefout niet alle externe streams blokkeert.',
+                    'sl.extra': 'Extra netwerken die als lokaal gelden (optioneel)',
+                    'sl.extra.help': 'Naast 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local en IPv6 ULA. Gescheiden door komma\u2019s. Handig voor Tailscale (100.64.0.0/10). Te brede ranges (kleiner dan /8) worden geweigerd en gelogd.',
+                    'sl.notify': 'Kijker een melding sturen voordat de stream stopt',
+                    'sl.header': 'Titel van de melding',
+                    'sl.header.placeholder': 'Streamlimiet bereikt',
+                    'sl.text': 'Tekst van de melding',
+                    'sl.text.placeholder': 'Er kijken al {limit} mensen van buiten het netwerk mee. Probeer het later opnieuw.',
+                    'sl.text.help': '<code>{limit}</code> wordt vervangen door de ingestelde limiet. Laat titel en tekst leeg voor de ingebouwde melding in de taal van de server (Engels of Nederlands); een tekst die je zelf typt wordt letterlijk verstuurd.',
+                    'sl.proxy': '<strong>Let op:</strong> staat Jellyfin achter een reverse proxy of tunnel, voeg dan het adres van die proxy toe onder Dashboard &rarr; Netwerk &rarr; <em>Known proxies</em> (bekende proxy\u2019s). Anders ziet Jellyfin het (lokale) IP van de proxy en lijkt elke externe kijker lokaal; de limiet doet dan niets. Controleer dit met proefdraaien.',
+                    'status.off': 'Status: UIT. Er gebeurt niets.',
+                    'status.dry': 'Status: PROEFDRAAIEN. Alleen logregels, er wordt niets gestopt.',
+                    'status.active': 'Status: ACTIEF. Overtollige externe streams worden gestopt.'
+                }
+            };
+
+            function pickLanguage() {
+                var candidates = [document.documentElement.getAttribute('lang'), navigator.language];
+                for (var i = 0; i < candidates.length; i++) {
+                    var l = (candidates[i] || '').toLowerCase().split(/[-_]/)[0];
+                    if (STRINGS[l]) { return l; }
+                }
+                return 'en';
+            }
+
+            var lang = pickLanguage();
+            function t(key) { return STRINGS[lang][key] || STRINGS.en[key] || key; }
+
+            function applyTranslations() {
+                lang = pickLanguage();
+                page.querySelectorAll('[data-i18n]').forEach(function (el) { el.innerHTML = t(el.getAttribute('data-i18n')); });
+                $('StreamLimitMessageHeader').setAttribute('placeholder', t('sl.header.placeholder'));
+                $('StreamLimitMessageText').setAttribute('placeholder', t('sl.text.placeholder'));
+                updateStreamLimitHint();
+            }
+
+            // ---------- Feature 1: Stream limit ----------
+            function loadStreamLimit(config) {
+                $('StreamLimitEnabled').checked = !!config.StreamLimitEnabled;
+                $('StreamLimitDryRun').checked = !!config.StreamLimitDryRun;
+                $('StreamLimitMaxExternalStreams').value = config.StreamLimitMaxExternalStreams;
+                $('StreamLimitExtraLocalNetworks').value = config.StreamLimitExtraLocalNetworks || '';
+                $('StreamLimitNotifyViewer').checked = !!config.StreamLimitNotifyViewer;
+                // Empty = built-in message in the server language (shown as placeholder).
+                $('StreamLimitMessageHeader').value = config.StreamLimitMessageHeader || '';
+                $('StreamLimitMessageText').value = config.StreamLimitMessageText || '';
+                updateStreamLimitHint();
+            }
+
+            function saveStreamLimit(config) {
+                var limit = parseInt($('StreamLimitMaxExternalStreams').value, 10);
+                config.StreamLimitEnabled = $('StreamLimitEnabled').checked;
+                config.StreamLimitDryRun = $('StreamLimitDryRun').checked;
+                config.StreamLimitMaxExternalStreams = (isNaN(limit) || limit < 1) ? 1 : limit;
+                // Show right away the value that is really saved (1 for invalid input).
+                $('StreamLimitMaxExternalStreams').value = config.StreamLimitMaxExternalStreams;
+                config.StreamLimitExtraLocalNetworks = $('StreamLimitExtraLocalNetworks').value.trim();
+                config.StreamLimitNotifyViewer = $('StreamLimitNotifyViewer').checked;
+                config.StreamLimitMessageHeader = $('StreamLimitMessageHeader').value;
+                config.StreamLimitMessageText = $('StreamLimitMessageText').value;
+            }
+
+            function updateStreamLimitHint() {
+                var enabled = $('StreamLimitEnabled').checked;
+                var dry = $('StreamLimitDryRun').checked;
+                $('StreamLimitModeHint').textContent = t(!enabled ? 'status.off' : (dry ? 'status.dry' : 'status.active'));
+            }
+
+            $('StreamLimitEnabled').addEventListener('change', updateStreamLimitHint);
+            $('StreamLimitDryRun').addEventListener('change', updateStreamLimitHint);
+
+            // ---------- Shared ----------
+            page.addEventListener('pageshow', function () {
+                applyTranslations();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    loadStreamLimit(config);
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                // Fetch the current config first, so fields of other features (that this page may not know) are not overwritten.
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    saveStreamLimit(config);
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                    });
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

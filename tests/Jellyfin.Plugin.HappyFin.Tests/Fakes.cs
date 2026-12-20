@@ -1,5 +1,5 @@
 using System.Reflection;
-using Jellyfin.Plugin.NepHub.Configuration;
+using Jellyfin.Plugin.HappyFin.Configuration;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Dto;
@@ -7,15 +7,15 @@ using MediaBrowser.Model.Session;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Jellyfin.Plugin.NepHub.Tests;
+namespace Jellyfin.Plugin.HappyFin.Tests;
 
 /// <summary>Een commando dat de service naar Jellyfin stuurde.</summary>
 public sealed record SentCommand(string Kind, string ControllingSessionId, string TargetSessionId, object Command);
 
 /// <summary>
-/// Nep-<see cref="ISessionManager"/> (de echte interface heeft ~45 leden). Alleen wat de
-/// service gebruikt is geïmplementeerd; al het andere gooit, zodat het opvalt als de service
-/// ineens iets anders aanroept.
+/// Fake <see cref="ISessionManager"/> (the real interface has ~45 members). Only what the
+/// service uses is implemented; everything else throws, so it shows if the service
+/// suddenly calls something else.
 /// </summary>
 public class SessionManagerFake : DispatchProxy
 {
@@ -108,7 +108,7 @@ public class SessionManagerFake : DispatchProxy
     }
 }
 
-/// <summary>Nep-controller: "dit is een client die bestuurd kan worden" (zoals een verbonden websocket).</summary>
+/// <summary>Fake controller: "this is a client that can be controlled" (like a connected websocket).</summary>
 public class ControllerFake : DispatchProxy
 {
     public static ISessionController Create() => DispatchProxy.Create<ISessionController, ControllerFake>();

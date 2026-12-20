@@ -1,6 +1,6 @@
 using MediaBrowser.Model.Plugins;
 
-namespace Jellyfin.Plugin.NepHub.Configuration;
+namespace Jellyfin.Plugin.HappyFin.Configuration;
 
 /// <summary>
 /// De ene configuratie-klasse van de plugin. Per feature een eigen groep velden met een
@@ -44,10 +44,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Of de kijker een melding krijgt vlak vóór de stream gestopt wordt.</summary>
     public bool StreamLimitNotifyViewer { get; set; } = true;
 
-    /// <summary>Titel van de melding aan de kijker.</summary>
-    public string StreamLimitMessageHeader { get; set; } = "Streamlimiet bereikt";
+    /// <summary>Titel van de melding aan de kijker. Leeg = ingebouwde tekst in de taal van de server (en/nl).</summary>
+    public string StreamLimitMessageHeader { get; set; } = string.Empty;
 
-    /// <summary>Tekst van de melding aan de kijker. <c>{limit}</c> wordt de ingestelde limiet.</summary>
-    public string StreamLimitMessageText { get; set; } =
-        "Er kijken al {limit} mensen van buiten het netwerk mee. Probeer het later opnieuw.";
+    /// <summary>Tekst van de melding. <c>{limit}</c> wordt de limiet. Leeg = ingebouwde tekst in de taal van de server (en/nl).</summary>
+    public string StreamLimitMessageText { get; set; } = string.Empty;
 }

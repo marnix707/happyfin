@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Bouwt de plugin en maakt in ./artifacts:
-#   Jellyfin.Plugin.NepHub.dll        <- dit bestand moet in de plugin-map op de server
-#   NepHub_<versie>.zip               <- hetzelfde, als zip
-#   *.sha256                          <- controlesom
+# Builds the plugin and creates in ./artifacts:
+#   Jellyfin.Plugin.HappyFin.dll        <- this file goes into the plugin folder on the server
+#   HappyFin_<versie>.zip               <- the same, zipped
+#   *.sha256                          <- checksum
 #
-# Draait overal waar de .NET 10 SDK staat (je eigen pc, of in CI). Niet op je Jellyfin-server nodig.
+# Runs anywhere the .NET 10 SDK is installed (your PC or CI). Not needed on the Jellyfin server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PROJECT="Jellyfin.Plugin.NepHub/Jellyfin.Plugin.NepHub.csproj"
-NAME="NepHub"
+PROJECT="Jellyfin.Plugin.HappyFin/Jellyfin.Plugin.HappyFin.csproj"
+NAME="HappyFin"
 VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$PROJECT" | head -n1)"
-[ -n "$VERSION" ] || { echo "Kon <Version> niet vinden in $PROJECT" >&2; exit 1; }
+[ -n "$VERSION" ] || { echo "Could not find <Version> in $PROJECT" >&2; exit 1; }
 
 OUT="artifacts"
 STAGE="$(mktemp -d)"
@@ -20,16 +20,16 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 
 dotnet publish "$PROJECT" -c Release --nologo -o "$STAGE"
 
-# Alleen de plugin-DLL: de Jellyfin-DLL's levert de server zelf (anders versie-conflicten).
+# Only the plugin DLL: the server provides the Jellyfin DLLs itself (otherwise version conflicts).
 DLL="Jellyfin.Plugin.${NAME}.dll"
-[ -f "$STAGE/$DLL" ] || { echo "Verwachte $DLL niet in de publish-uitvoer" >&2; exit 1; }
+[ -f "$STAGE/$DLL" ] || { echo "Expected $DLL not found in the publish output" >&2; exit 1; }
 cp "$STAGE/$DLL" "$OUT/$DLL"
 
 (cd "$OUT" && python3 -m zipfile -c "${NAME}_${VERSION}.zip" "$DLL")
 (cd "$OUT" && sha256sum "$DLL" "${NAME}_${VERSION}.zip" > "SHA256SUMS")
 
 echo
-echo "Klaar: $OUT/"
+echo "Done: $OUT/"
 ls -la "$OUT"
 echo
-echo "Plugin-map op de server: .../plugins/${NAME}_${VERSION}/"
+echo "Plugin folder on the server: .../plugins/${NAME}_${VERSION}/"

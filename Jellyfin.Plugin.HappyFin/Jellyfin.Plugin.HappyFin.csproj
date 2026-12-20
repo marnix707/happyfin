@@ -6,8 +6,8 @@
          targetFramework net10.0). Een plugin MOET hetzelfde framework als de server gebruiken. -->
     <TargetFramework>net10.0</TargetFramework>
 
-    <RootNamespace>Jellyfin.Plugin.NepHub</RootNamespace>
-    <AssemblyName>Jellyfin.Plugin.NepHub</AssemblyName>
+    <RootNamespace>Jellyfin.Plugin.HappyFin</RootNamespace>
+    <AssemblyName>Jellyfin.Plugin.HappyFin</AssemblyName>
     <AssemblyVersion>0.1.0.0</AssemblyVersion>
     <FileVersion>0.1.0.0</FileVersion>
     <Version>0.1.0.0</Version>
@@ -20,7 +20,7 @@
 
     <!-- Publieke repo: geen lokale build-paden (zoals /home/<gebruiker>/...) in de DLL/debug-info. -->
     <Deterministic>true</Deterministic>
-    <PathMap>$(MSBuildProjectDirectory)=/src/Jellyfin.Plugin.NepHub</PathMap>
+    <PathMap>$(MSBuildProjectDirectory)=/src/Jellyfin.Plugin.HappyFin</PathMap>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
@@ -34,7 +34,7 @@
 
   <ItemGroup>
     <!-- Laat het testproject de (interne) service-constructor en EvaluateAsync gebruiken. -->
-    <InternalsVisibleTo Include="Jellyfin.Plugin.NepHub.Tests" />
+    <InternalsVisibleTo Include="Jellyfin.Plugin.HappyFin.Tests" />
   </ItemGroup>
 
   <ItemGroup>

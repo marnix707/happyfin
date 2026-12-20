@@ -7,5 +7,5 @@ artifacts/
 *.suo
 TestResults/
 
-# Persoonlijke lijst met dingen die NOOIT in de repo mogen (zie scripts/check-private.sh)
+# Personal list of things that must NEVER be in the repo (zie scripts/check-private.sh)
 .private-denylist

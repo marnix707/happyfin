@@ -1,230 +1,186 @@
-# NepHub (Jellyfin-huisplugin)
+# HappyFin (Jellyfin home plugin)
 
-Eén Jellyfin-serverplugin met allerlei kleine huis-features voor de eigen server. Eén plugin,
-één instellingenpagina in het dashboard, per feature een eigen sectie.
+One Jellyfin server plugin that bundles small "home" features for your own server. One plugin, one settings page in
+the dashboard, one section per feature. The plugin UI is available in **English and Dutch** (it follows your language).
 
-- **Plugin-GUID (nooit wijzigen):** `26d9cb8d-d7a1-4fdf-9d61-719c87574950`
-- **Gebouwd tegen:** Jellyfin **12.4.0** (`Jellyfin.Controller 12.4.0`, **.NET 10**)
-- **Pluginnaam:** `NepHub` is een werknaam. Andere naam: `scripts/rename.sh <Naam>` (zie onderaan).
+- **Plugin GUID (never change):** `26d9cb8d-d7a1-4fdf-9d61-719c87574950`
+- **Built against:** Jellyfin **12.4.0** (`Jellyfin.Controller 12.4.0`, **.NET 10**)
 
 ## Features
 
 | # | Feature | Status |
 |---|---------|--------|
-| 1 | Streamlimiet | **klaar** (deze versie) |
-| 2 | Welkomstberichten | nog te bouwen |
-| 3 | User count / statistieken | nog te bouwen |
-| 4 | Zelf-registratie met invite-codes | nog te bouwen |
+| 1 | Stream limit | **done** |
+| 2 | Welcome messages | planned |
+| 3 | User count / statistics | planned |
+| 4 | Self-registration with invite codes | planned |
 
-## Projectindeling
+## Install via the plugin repository (recommended, with updates)
+
+In Jellyfin: **Dashboard → Plugins → Repositories → +** and add:
 
 ```
-Jellyfin.Plugin.NepHub/
-├─ Plugin.cs                      BasePlugin + IHasWebPages, GUID, naam (geen feature-logica)
-├─ PluginServiceRegistrator.cs    meldt per feature een IHostedService aan
-├─ Configuration/
-│  ├─ PluginConfiguration.cs      één config-klasse, per feature een groep velden (prefix)
-│  └─ configPage.html             één pagina, per feature een <fieldset>
-└─ Services/
-   └─ StreamLimit/                feature 1 (alles van deze feature staat hier)
-      ├─ StreamLimitService.cs        IHostedService: events + koppeling met Jellyfin
-      ├─ StreamLimitEnforcer.cs       beslislogica en "remmen" (los van Jellyfin, getest)
-      └─ LocalNetworkClassifier.cs    lokaal (RFC1918) of extern?
-tests/Jellyfin.Plugin.NepHub.Tests/ 82 tests
-scripts/package.sh                  bouwt artifacts/ (DLL + zip + checksum)
-scripts/rename.sh                   hernoemt de plugin overal
-build.yaml                          metadata (JPRM), alleen nodig voor een eigen plugin-repository
-.github/workflows/build.yml         CI op ubuntu-latest: build, test, package
+https://raw.githubusercontent.com/marnix707/happyfin/main/manifest.json
 ```
 
-## Bouwen
+Then open the **Catalog**, install the plugin and restart Jellyfin. Updates show up as normal plugin updates.
+The manifest only exists after the first release has been published (see "Releasing").
 
-Vereist de **.NET 10 SDK** (op je pc of in CI; je Jellyfin-server heeft hem niet nodig).
+Language: the settings page follows the language of your Jellyfin web client (English or Dutch, otherwise English).
+The notification sent to a viewer follows the **server** UI language (Dashboard → General), because Jellyfin does not tell
+the server which language a viewer uses. A text you type yourself is sent as typed. Log lines are always English.
+
+## Install manually
+
+The plugin folder on the host is `<Program data path>/plugins/HappyFin_<version>/` and contains only
+`Jellyfin.Plugin.HappyFin.dll` (the server provides the Jellyfin DLLs itself). Find your data path with
+`docker logs jellyfin 2>&1 | grep "Program data path"`; in a typical Docker setup it is the mounted config folder, and other
+plugin folders (for example `TMDb_...`) should already be in there.
 
 ```bash
-dotnet test                 # 82 tests
-scripts/package.sh          # maakt artifacts/Jellyfin.Plugin.NepHub.dll + zip + SHA256SUMS
+mkdir -p <data path>/plugins/HappyFin_0.1.0.0
+cp Jellyfin.Plugin.HappyFin.dll <data path>/plugins/HappyFin_0.1.0.0/
+chown -R --reference=<data path>/plugins <data path>/plugins/HappyFin_0.1.0.0   # same owner as the rest (matters with Docker/LXC)
+docker compose restart jellyfin
 ```
 
-Bij elke push draait dezelfde stappen in CI (`.github/workflows/build.yml`) en staat het resultaat
-als download bij de run onder *Artifacts*.
+Check: `docker logs jellyfin 2>&1 | grep -i happyfin` should show `Loaded plugin: "HappyFin" "0.1.0.0"` and
+`Stream limit service started`. If the first line is missing, the DLL is in the wrong folder or the Jellyfin/.NET version
+is not 12.4. A new version means a new folder; delete the old one. Settings survive because they are tied to the GUID.
 
-## Installeren via manifest (aanbevolen, met updates)
+Settings: **Dashboard → Plugins → HappyFin** (also in the sidebar under *Plugins*).
 
-Eenmalig in Jellyfin: **Dashboard → Plugins → Repositories → +** en voeg toe:
+## Feature 1: Stream limit
 
-```
-[https://raw.githubusercontent.com/<eigenaar>/<repo>/main/manifest.json](https://raw.githubusercontent.com/marnix707/happyfin/main/manifest.json)
-```
+**What it does.** A server-wide maximum of *X* simultaneous streams **from outside the local network**. Local streams
+(RFC1918) are unlimited: they do not count and are never stopped. When an external stream pushes the count over the limit,
+the **newest** external stream first gets a message in its own client and is then stopped. Older streams are left alone.
 
-Daarna staat NepHub onder *Catalogus* en toont Jellyfin nieuwe versies als update. Herstart Jellyfin na installeren/updaten.
+**What counts as local:** `10.0.0.0/8`, `172.16.0.0/12` (including the Docker network), `192.168.0.0/16`, loopback,
+link-local and IPv6 ULA/loopback/link-local, plus whatever you add under *Extra networks* (for example Tailscale
+`100.64.0.0/10`, which is not RFC1918 and therefore counts as external unless you add it).
 
-**Nieuwe versie uitbrengen:** verhoog de versie (zie hieronder, `build.yaml` en csproj), commit, en push een tag:
-`git tag v0.2.0.0 && git push origin v0.2.0.0`. De workflow `release.yml` bouwt, test, maakt een GitHub-release met de zip en
-voegt de versie (met MD5-checksum) toe aan `manifest.json`. (Handmatig installeren kan ook, zie hieronder.)
+### Recommended roll-out (three steps)
 
-## Installeren op de server (handmatig)
+This touches stopping streams, so the plugin starts **safe**:
 
-Plugin-map op de host: `/opt/appdata/jellyfin/config/plugins/NepHub_<versie>/`.
-Er hoeft alleen **`Jellyfin.Plugin.NepHub.dll`** in. De Jellyfin-DLL's levert de server zelf.
+1. **Off.** After installing, the plugin does nothing.
+2. **Dry run** (enable it, with *Dry run* still checked). Nothing is stopped; the log shows what would happen. For every
+   playback start you get a line like `Playback started: user X, ..., IP 203.0.113.9 => EXTERNAL (counts)`.
+   **Check here that a viewer from outside is really seen as external** (next section).
+3. **Active** (uncheck *Dry run*), only when step 2 looks right.
 
-Jellyfin zoekt plugins in `<Program data path>/plugins`, niet in de config-map. Controleer dus even dat in
-bovenstaande map al andere plugin-mappen staan (bv. `TMDb_...`). Zo niet, kijk dan waar je data-map is:
-`docker logs jellyfin 2>&1 | grep "Program data path"` (op de Jellyfin-host), en gebruik `<dat pad>/plugins`.
+View the log: `docker logs -f jellyfin 2>&1 | grep -i happyfin`
 
-Op de machine waar je gebouwd hebt (of waar je het artifact hebt gedownload):
+### Real client IP (important)
 
-```bash
-scp artifacts/Jellyfin.Plugin.NepHub.dll root@<jellyfin-host>:/tmp/
-```
+The plugin can only judge the IP that **Jellyfin itself** sees. Behind a reverse proxy or tunnel that is the address of the
+proxy/tunnel, usually an RFC1918 address. Every external viewer then looks local and the limit does **nothing** (the safe
+way to fail, but it does not work). Fix: make the proxy send `X-Forwarded-For`, and add the proxy's address under
+**Dashboard → Networking → Known proxies**. The dry run exists to verify exactly this.
 
-Op `root@<jellyfin-host>`:
+### Settings and built-in brakes
 
-```bash
-mkdir -p /opt/appdata/jellyfin/config/plugins/NepHub_0.1.0.0
-mv /tmp/Jellyfin.Plugin.NepHub.dll /opt/appdata/jellyfin/config/plugins/NepHub_0.1.0.0/
-# Zelfde eigenaar/rechten als de rest van je config (belangrijk bij unprivileged LXC + Docker):
-chown -R --reference=/opt/appdata/jellyfin/config/plugins /opt/appdata/jellyfin/config/plugins/NepHub_0.1.0.0
-cd /docker/jellyfin && docker compose restart jellyfin
-```
-
-Controle op `root@<jellyfin-host>`:
-
-```bash
-docker logs jellyfin 2>&1 | grep -i nephub | tail
-```
-
-Je moet o.a. zien: `Loaded plugin: "NepHub" "0.1.0.0"` en `Streamlimiet-service gestart`.
-Ontbreekt de eerste regel, dan staat de DLL in de verkeerde map (zie hierboven) of is het .NET-/Jellyfin-versie
-niet gelijk aan 12.4.
-De instellingen staan daarna in het dashboard onder **Plugins → NepHub** (en als menu-item **NepHub** in het zijmenu, onder de kop *Plugins*).
-
-**Updaten:** nieuwe versie = nieuwe map (`NepHub_0.2.0.0`). Verwijder de oude map, anders blijven er twee
-versies naast elkaar staan. Je instellingen blijven behouden, want die hangen aan de GUID.
-
-## Feature 1: Streamlimiet
-
-**Wat het doet.** Serverbreed maximaal *X* gelijktijdige streams **van buiten het lokale netwerk**.
-Lokale streams (RFC1918) zijn onbeperkt: ze tellen niet mee en worden nooit gestopt. Komt er een
-externe stream bij boven de limiet, dan krijgt de **nieuwste** externe stream eerst een melding in
-zijn eigen client en wordt daarna gestopt. De oudere streams blijven ongemoeid.
-
-**Wat als lokaal geldt:** `10.0.0.0/8`, `172.16.0.0/12` (ook het Docker-netwerk), `192.168.0.0/16`,
-loopback, link-local en IPv6 ULA/loopback/link-local, plus wat je zelf bijzet in
-*Extra netwerken* (bv. Tailscale `100.64.0.0/10`: dat is geen RFC1918 en geldt dus als extern,
-tenzij je het bijzet).
-
-### Aanbevolen uitrol (drie stappen)
-
-Dit raakt het stoppen van streams, dus de plugin start bewust **veilig**:
-
-1. **Uit.** Direct na installatie doet de plugin niets.
-2. **Proefdraaien** (aanvinken: *inschakelen* met *Proefdraaien* nog aan). Er wordt niets gestopt;
-   het logboek laat zien wat er zou gebeuren. Per afspeelstart staat er een regel als
-   `Playback gestart: gebruiker X, ..., IP 203.0.113.9 => EXTERN (telt mee)`. **Controleer hier dat het IP
-   van een kijker van buiten ook als extern wordt gezien** (zie volgende sectie).
-3. **Actief** (*Proefdraaien* uitzetten). Pas als stap 2 klopt.
-
-Logboek bekijken op `root@<jellyfin-host>`:
-
-```bash
-docker logs -f jellyfin 2>&1 | grep -i nephub
-```
-
-### Echte client-IP (let hier goed op)
-
-De plugin kan alleen oordelen over het IP dat **Jellyfin zelf** ziet. Staat Jellyfin achter een reverse
-proxy of tunnel (bv. op een externe server), dan is dat IP het adres van de proxy/tunnel, meestal een RFC1918-adres. Elke
-externe kijker lijkt dan lokaal en de limiet doet **niets** (dat is de veilige kant om fout te gaan,
-maar het werkt dan niet). Oplossing:
-
-- laat de proxy `X-Forwarded-For` meesturen, en
-- voeg het adres van de proxy toe in het Jellyfin-dashboard onder **Netwerk → Known proxies**
-  (bekende proxy's).
-
-Stap 2 (proefdraaien) is bedoeld om precies dit te controleren.
-
-### Instellingen en de "remmen"
-
-| Instelling | Standaard | Waarom |
+| Setting | Default | Why |
 |---|---|---|
-| Inschakelen | uit | een net geïnstalleerde plugin stopt nooit meteen streams |
-| Proefdraaien | aan | eerst zien dat lokaal/extern klopt voordat er iets stopt |
-| Max. externe streams | 3 | minimaal 1: een typefout (0/negatief) blokkeert niet álle externe streams |
-| Extra lokale netwerken | leeg | bv. `100.64.0.0/10`; te brede ranges (kleiner dan /8, dus ook `0.0.0.0/0`) worden geweigerd en gelogd, anders zou alles "lokaal" worden |
-| Melding sturen | aan | kijker snapt waarom de stream stopt |
-| Titel/tekst melding | zie pagina | `{limit}` wordt de ingestelde limiet |
+| Enable | off | a freshly installed plugin never stops streams right away |
+| Dry run | on | first see that local/external is detected correctly |
+| Max. external streams | 3 | minimum 1: a typo (0/negative) cannot block all external streams |
+| Extra local networks | empty | e.g. `100.64.0.0/10`; ranges broader than /8 (including `0.0.0.0/0`) are rejected and logged, otherwise everything would be "local" |
+| Send message | on | the viewer understands why the stream stops |
+| Message title/text | empty | empty = built-in text in the server language; `{limit}` becomes the limit |
 
-Ingebouwd, niet instelbaar (zie `StreamLimitEnforcer.cs`):
+Built in, not configurable (see `StreamLimitEnforcer.cs`):
 
-- **Maximaal één stop per controle** (elke 5 s en bij elke afspeelstart). Verlaag je de limiet van 5 naar
-  1, dan worden de streams één voor één gestopt, niet allemaal tegelijk.
-- **Geen dubbele stop.** Na een stop-commando telt die stream 30 s niet meer mee. Anders ziet de volgende
-  controle (de client heeft dan vaak nog niet gemeld dat hij stopte) nog een overschrijding en stopt hij
-  onterecht een tweede, oudere stream.
-- **Maximaal 3 pogingen** per stream. Negeert een client het stop-commando, dan wordt na 3 keer
-  opgegeven (met een waarschuwing in het log). Er wordt dan nooit een *oudere* stream gestopt als vervanging.
-- **Bij twijfel niet stoppen.** Een sessie zonder (leesbaar) IP wordt als lokaal behandeld.
+- **At most one stop per check** (every 5 s and on every playback start). Lowering the limit from 5 to 1 stops streams one
+  by one, not all at once.
+- **No double stop.** After a stop command the stream does not count for 30 s. Otherwise the next check (the client often
+  has not reported stopping yet) sees an excess again and wrongly stops a second, older stream.
+- **At most 3 attempts** per stream. If a client ignores the stop command the plugin gives up with a warning, and never
+  stops an *older* stream instead.
+- **When in doubt, do not stop.** A session without a readable IP is treated as local.
 
-### Bewuste keuzes en beperkingen
+### Deliberate choices and limitations
 
-- **Alleen externe streams tellen.** "Serverbreed max. X, lokaal onbeperkt" heb ik gelezen als: de limiet
-  geldt voor het aantal externe streams. Zou je liever lokale streams wél meetellen (maar nooit stoppen),
-  dan is dat een inhoudelijke wijziging van de telregel in `StreamLimitEnforcer`; geef het aan, dan pas ik dat aan.
-- **Gepauzeerde streams tellen mee.** Een gepauzeerde sessie houdt zijn plek vast. Jellyfin stopt zelf
-  gepauzeerde sessies na de ingestelde inactiviteitstijd.
-- **"Nieuwste" = laatst gestarte afspeelactie.** Start een kijker een volgende aflevering, dan telt dat als
-  een nieuwe start.
-- **Stoppen kan alleen bij clients die op afstand bestuurbaar zijn** (de officiële clients, die via een
-  websocket verbonden zijn). Bij een client zonder die ondersteuning (sommige DLNA-/losse spelers) slikt
-  Jellyfin het commando stilzwijgend in. De plugin ziet dat, logt het als waarschuwing en geeft na 3 pogingen op.
-  De stream wordt dan niet geforceerd beëindigd.
+- **Only external streams count.** "Server-wide max X, local unlimited" is read as: the limit applies to the number of
+  external streams. Counting local streams (but never stopping them) would change the counting rule in `StreamLimitEnforcer`.
+- **Paused streams count.** A paused session keeps its slot. Jellyfin itself stops paused sessions after its inactivity threshold.
+- **"Newest" = most recently started playback.** Starting the next episode counts as a new start.
+- **Only remotely controllable clients can be stopped** (the official clients, connected through a websocket). For others
+  (some DLNA/standalone players) Jellyfin silently swallows the command. The plugin notices, logs a warning and gives up after 3 attempts.
 
-## Een volgende feature toevoegen
+## Building
 
-Raak alleen de nieuwe feature aan; bestaande features blijven ongemoeid.
-
-1. Map `Services/<FeatureNaam>/` met een `IHostedService` (en eventueel een los testbare kern, zoals bij de streamlimiet).
-2. Eén regel in `PluginServiceRegistrator.cs`: `serviceCollection.AddHostedService<...>();`
-3. Velden met eigen prefix in `Configuration/PluginConfiguration.cs`.
-4. Eigen `<fieldset>` + load/save-functies in `Configuration/configPage.html`.
-
-## Hernoemen
+Requires the **.NET 10 SDK**.
 
 ```bash
-scripts/rename.sh MijnNaam     # of een andere naam: letters en cijfers
+dotnet test                 # unit and service tests
+scripts/package.sh          # creates artifacts/Jellyfin.Plugin.HappyFin.dll + zip + SHA256SUMS
 ```
 
-Past namespace, mappen, bestanden en tekst aan. De GUID blijft gelijk. Pluginmap op de server wordt dan
-`<NieuweNaam>_<versie>`; verwijder de oude `NepHub_...`-map.
+CI (`.github/workflows/build.yml`, ubuntu-latest) runs the same steps on every push and uploads the result as an artifact.
 
-## Versie-specifieke plekken (`LET OP: aanpassen aan 12.4`)
+## Releasing
 
-Staat nu allemaal op 12.4, gecontroleerd door te compileren tegen `Jellyfin.Controller 12.4.0`:
+Raise the version (`<Version>`, `<AssemblyVersion>`, `<FileVersion>` in the csproj and `version` in `build.yaml`), commit, and push a tag:
 
-- `Jellyfin.Plugin.NepHub.csproj`: `TargetFramework` (`net10.0`) en `Jellyfin.Controller`-versie (`12.4.0`)
-- `tests/.../*.Tests.csproj`: dezelfde twee
-- `build.yaml`: `targetAbi` en `framework`
-- `.github/workflows/build.yml`: `dotnet-version`
-- API's waar de feature op leunt: `ISessionManager` (`PlaybackStart`/`PlaybackStopped`, `Sessions`,
-  `SendMessageCommand`, `SendPlaystateCommand`) en `IPluginServiceRegistrator.RegisterServices(IServiceCollection, IServerApplicationHost)`
+```bash
+git tag v0.2.0.0 && git push origin v0.2.0.0
+```
 
-Plugin-versie ophogen: `<Version>`, `<AssemblyVersion>`, `<FileVersion>` in het csproj en `version` in `build.yaml`.
+`release.yml` builds, tests, creates a GitHub release with the zip and adds the version (with MD5 checksum) to `manifest.json`.
 
-## Veiligheid (publieke repo)
+## Project layout
 
-Alles in deze repo is voor iedereen leesbaar, ook de hele git-historie. Daarom:
+```
+Jellyfin.Plugin.HappyFin/
+├─ Plugin.cs                      BasePlugin + IHasWebPages, GUID, name (no feature logic)
+├─ PluginServiceRegistrator.cs    registers one IHostedService per feature
+├─ Configuration/                 PluginConfiguration.cs (one class, prefix per feature) + configPage.html (one <fieldset> per feature, en/nl)
+├─ Localization/Strings.cs        server-side texts (en/nl)
+└─ Services/StreamLimit/          feature 1: service (Jellyfin glue), enforcer (decision logic, tested), local-network classifier
+tests/                            unit tests, plus service tests against a fake ISessionManager
+scripts/                          package.sh, update-manifest.py, check-private.sh, rename.sh
+build.yaml                        plugin metadata (used for the manifest)
+```
 
-- **Nooit** in de repo: eigen domeinen, publieke of interne IP's, hostnamen, gebruikersnamen, e-mailadressen, API-sleutels, tokens.
-  Gebruik in voorbeelden placeholders (`<jellyfin-host>`, `<eigenaar>`).
-- **`scripts/check-private.sh` vóór elke commit.** Zet je eigen lijst (één regex per regel) in `.private-denylist`; dat bestand staat
-  in `.gitignore` en hoort er ook te blijven (anders publiceer je de lijst zelf). De CI draait de algemene controle (sleutels, tokens, e-mail).
-- **Git-e-mail:** een commit bevat je e-mailadres, ook na later verwijderen. Zet vóór de eerste commit het GitHub-noreply-adres:
-  `git config user.email "<id>+<gebruikersnaam>@users.noreply.github.com"` en zet op GitHub *Keep my email addresses private* aan.
-  De check faalt als de historie een ander adres bevat.
-- **Wat Jellyfin-gebruikers van de plugin lezen:** de plugin stuurt zelf niets naar buiten en bevat geen sleutels; instellingen staan alleen op de eigen server.
-- **CI-rechten:** `build.yml` is read-only en gebruikt geen secrets (ook niet bij pull requests van forks). Alleen `release.yml` mag schrijven en draait
-  alleen op tags die jij pusht. Zet op GitHub onder *Settings → Actions* dat workflows van forks eerst goedkeuring vragen, en bescherm de tags `v*`.
-- Geen secrets, sleutels of tokens in de code; gevoelige waarden komen later uit de instellingenpagina.
-- Alle NuGet-pakketten staan op een exacte versie.
-- Let op: de owner/repo-naam staat per definitie in de manifest-URL; dat is je GitHub-accountnaam.
+## Adding a feature
+
+Touch only the new feature:
+
+1. `Services/<FeatureName>/` with an `IHostedService` (and a separately testable core where it matters).
+2. One line in `PluginServiceRegistrator.cs`: `serviceCollection.AddHostedService<...>();`
+3. Fields with their own prefix in `Configuration/PluginConfiguration.cs`.
+4. Its own `<fieldset>`, load/save functions and en/nl texts in `Configuration/configPage.html`; server-side texts in `Localization/Strings.cs`.
+
+## Renaming
+
+```bash
+scripts/rename.sh MyName      # letters and digits
+```
+
+Changes namespace, folders, files and text; the GUID stays the same. The plugin folder on the server becomes `<NewName>_<version>`.
+
+## Version-specific places (`LET OP: aanpassen aan 12.4`)
+
+All currently set to 12.4 and verified by compiling and running against a real Jellyfin 12.4 server:
+`TargetFramework` and the `Jellyfin.Controller` version in both csproj files, `targetAbi`/`framework` in `build.yaml`,
+`dotnet-version` in the workflows, and the APIs the feature uses (`ISessionManager`: `PlaybackStart`/`PlaybackStopped`,
+`Sessions`, `SendMessageCommand`, `SendPlaystateCommand`; `IPluginServiceRegistrator.RegisterServices`; `IServerConfigurationManager.Configuration.UICulture`).
+
+## Security and privacy (public repository)
+
+Everything here, including the whole git history, is public. Therefore:
+
+- **Never** commit domains, public or internal IPs, hostnames, usernames, e-mail addresses, API keys or tokens.
+  Use placeholders in examples.
+- **Run `scripts/check-private.sh` before every commit.** Put your own list (one regex per line) in `.private-denylist`;
+  that file is in `.gitignore` and must stay out of the repo, otherwise you publish the list itself. CI runs the generic
+  checks (keys, tokens, e-mail addresses).
+- **Git e-mail:** a commit contains your e-mail address, even after later deletion. Use the GitHub noreply address
+  (`git config user.email "<id>+<username>@users.noreply.github.com"`), enable *Keep my email addresses private* and
+  *Block command line pushes that expose my email*. The check fails if the history contains any other address.
+- The plugin sends nothing to the outside world and contains no keys; settings live only on your own server.
+- **CI permissions:** `build.yml` is read-only and uses no secrets (also for pull requests from forks). Only `release.yml`
+  can write, and only on tags you push. In GitHub *Settings → Actions*, require approval for workflows from forks and protect `v*` tags.
+- All NuGet packages are pinned to an exact version.

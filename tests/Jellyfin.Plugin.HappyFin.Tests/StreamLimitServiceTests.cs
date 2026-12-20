@@ -1,16 +1,16 @@
-using Jellyfin.Plugin.NepHub.Configuration;
-using Jellyfin.Plugin.NepHub.Services.StreamLimit;
+using Jellyfin.Plugin.HappyFin.Configuration;
+using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 using MediaBrowser.Model.Session;
 using Microsoft.Extensions.Logging;
 using Xunit;
-using static Jellyfin.Plugin.NepHub.Tests.TestSessions;
+using static Jellyfin.Plugin.HappyFin.Tests.TestSessions;
 
-namespace Jellyfin.Plugin.NepHub.Tests;
+namespace Jellyfin.Plugin.HappyFin.Tests;
 
 /// <summary>
 /// End-to-end tests van de Jellyfin-koppeling: echte <c>SessionInfo</c>-objecten, een
-/// nep-<c>ISessionManager</c>, en de echte service. Bewijst wat er daadwerkelijk naar de
-/// clients gestuurd wordt.
+/// fake <c>ISessionManager</c>, and the real service. Proves what is actually sent to the
+/// clients.
 /// </summary>
 public class StreamLimitServiceTests
 {
@@ -67,6 +67,42 @@ public class StreamLimitServiceTests
         Assert.False(string.IsNullOrWhiteSpace(message.Header));
     }
 
+    private static async Task<MessageCommand> NotificationFor(string? culture, Action<PluginConfiguration>? tweak = null)
+    {
+        var config = ActiveConfig(1);
+        tweak?.Invoke(config);
+        var (manager, fake) = SessionManagerFake.Create();
+        fake.SessionList.Add(Make(manager, "a", External1));
+        fake.SessionList.Add(Make(manager, "b", External2));
+        var service = new StreamLimitService(manager, new ListLogger<StreamLimitService>(), () => config, () => culture);
+        await StartInOrder(service, fake);
+        await WaitFor(() => fake.SentSnapshot().Any(c => c.Kind == "message"));
+        await service.StopAsync(CancellationToken.None);
+        return Assert.IsType<MessageCommand>(fake.SentSnapshot().First(c => c.Kind == "message").Command);
+    }
+
+    [Theory]
+    [InlineData("nl", "Streamlimiet bereikt", "Er kijken al 1 mensen")]
+    [InlineData("nl-NL", "Streamlimiet bereikt", "Er kijken al 1 mensen")]
+    [InlineData("en-US", "Stream limit reached", "1 people are already watching")]
+    [InlineData("de-DE", "Stream limit reached", "1 people are already watching")]   // unsupported -> English
+    [InlineData(null, "Stream limit reached", "1 people are already watching")]
+    public async Task Default_notification_follows_the_server_language(string? culture, string header, string textStart)
+    {
+        var m = await NotificationFor(culture);
+        Assert.Equal(header, m.Header);
+        Assert.StartsWith(textStart, m.Text);
+        Assert.DoesNotContain("{limit}", m.Text);
+    }
+
+    [Fact]
+    public async Task Custom_notification_text_is_sent_as_typed_regardless_of_language()
+    {
+        var m = await NotificationFor("nl", c => { c.StreamLimitMessageHeader = "Custom header"; c.StreamLimitMessageText = "Max {limit} please"; });
+        Assert.Equal("Custom header", m.Header);
+        Assert.Equal("Max 1 please", m.Text);
+    }
+
     [Fact]
     public async Task Dry_run_sends_nothing_and_logs_what_would_happen_exactly_once()
     {
@@ -75,7 +111,7 @@ public class StreamLimitServiceTests
         var (service, fake, log, _) = Build(config, ("a", External1), ("b", External2));
 
         await StartInOrder(service, fake);
-        await WaitFor(() => log.Entries.Any(e => e.Message.Contains("PROEFDRAAIEN: deze stream zou")));
+        await WaitFor(() => log.Entries.Any(e => e.Message.Contains("DRY RUN: this stream would")));
 
         for (var i = 0; i < 3; i++)
         {
@@ -85,8 +121,8 @@ public class StreamLimitServiceTests
         await service.StopAsync(CancellationToken.None);
 
         Assert.Empty(fake.SentSnapshot());
-        Assert.Single(log.Entries, e => e.Message.Contains("PROEFDRAAIEN: deze stream zou"));
-        Assert.Contains(log.Entries, e => e.Message.Contains("PROEFDRAAIEN (er wordt niets gestopt)"));
+        Assert.Single(log.Entries, e => e.Message.Contains("DRY RUN: this stream would"));
+        Assert.Contains(log.Entries, e => e.Message.Contains("DRY RUN (nothing is stopped)"));
     }
 
     [Fact]
@@ -181,11 +217,11 @@ public class StreamLimitServiceTests
         var log = new ListLogger<StreamLimitService>();
         var service = new StreamLimitService(manager, log, () => ActiveConfig(1));
         await StartInOrder(service, fake);
-        await WaitFor(() => log.Entries.Any(e => e.Message.Contains("geen remote control")));
+        await WaitFor(() => log.Entries.Any(e => e.Message.Contains("does not support remote control")));
         await service.StopAsync(CancellationToken.None);
 
         Assert.Empty(fake.SentSnapshot());
-        Assert.Contains(log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("geen remote control"));
+        Assert.Contains(log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("does not support remote control"));
     }
 
     [Fact]
@@ -212,7 +248,7 @@ public class StreamLimitServiceTests
         await service.StopAsync(CancellationToken.None);
 
         Assert.Equal("playstate", Assert.Single(fake.SentSnapshot()).Kind);
-        Assert.Contains(log.Entries, e => e.Message.Contains("melding aan kijker mislukt"));
+        Assert.Contains(log.Entries, e => e.Message.Contains("notifying the viewer failed"));
     }
 
     [Fact]

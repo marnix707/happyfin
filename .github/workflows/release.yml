@@ -1,13 +1,13 @@
 name: Release
 
-# Alleen bij het pushen van een tag zoals v0.1.0.0. Bouwt, test, maakt een GitHub-release met de zip
-# en zet de nieuwe versie in manifest.json (waar Jellyfin updates vandaan haalt).
+# Only when a tag like v0.1.0.0 is pushed. Builds, tests, creates a GitHub release with the zip
+# and adds the new version to manifest.json (where Jellyfin gets updates from).
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write   # nodig voor de release en de manifest-commit; alleen in déze workflow
+  contents: write   # needed for the release and the manifest commit; only in this workflow
 
 jobs:
   release:
@@ -19,26 +19,26 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Tag moet gelijk zijn aan de pluginversie
+      - name: Tag must equal the plugin version
         run: |
-          v="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Jellyfin.Plugin.NepHub/Jellyfin.Plugin.NepHub.csproj | head -n1)"
+          v="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Jellyfin.Plugin.HappyFin/Jellyfin.Plugin.HappyFin.csproj | head -n1)"
           b="$(sed -n 's/^version: "\(.*\)".*/\1/p' build.yaml)"
-          [ "${GITHUB_REF_NAME}" = "v${v}" ] && [ "$v" = "$b" ] || { echo "Tag ${GITHUB_REF_NAME} / csproj $v / build.yaml $b komen niet overeen" >&2; exit 1; }
+          [ "${GITHUB_REF_NAME}" = "v${v}" ] && [ "$v" = "$b" ] || { echo "Tag ${GITHUB_REF_NAME} / csproj $v / build.yaml $b do not match" >&2; exit 1; }
 
       - run: scripts/check-private.sh
       - run: dotnet test -c Release
       - run: scripts/package.sh
 
-      - name: GitHub-release met de zip
+      - name: GitHub release with the zip
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" artifacts/NepHub_*.zip artifacts/SHA256SUMS --title "${GITHUB_REF_NAME}" --notes "Zie manifest.json voor de changelog."
+        run: gh release create "${GITHUB_REF_NAME}" artifacts/HappyFin_*.zip artifacts/SHA256SUMS --title "${GITHUB_REF_NAME}" --notes "See manifest.json for the changelog."
 
-      - name: manifest.json bijwerken
+      - name: Update manifest.json
         run: |
           git fetch origin main
           git checkout -B main origin/main
-          python3 scripts/update-manifest.py artifacts/NepHub_*.zip "${GITHUB_REPOSITORY}" "${GITHUB_REF_NAME}"
+          python3 scripts/update-manifest.py artifacts/HappyFin_*.zip "${GITHUB_REPOSITORY}" "${GITHUB_REF_NAME}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest.json
