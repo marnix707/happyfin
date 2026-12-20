@@ -38,13 +38,13 @@ The plugin folder on the host is `<Program data path>/plugins/HappyFin_<version>
 plugin folders (for example `TMDb_...`) should already be in there.
 
 ```bash
-mkdir -p <data path>/plugins/HappyFin_0.1.0.0
-cp Jellyfin.Plugin.HappyFin.dll <data path>/plugins/HappyFin_0.1.0.0/
-chown -R --reference=<data path>/plugins <data path>/plugins/HappyFin_0.1.0.0   # same owner as the rest (matters with Docker/LXC)
+mkdir -p <data path>/plugins/HappyFin_0.2.0.0
+cp Jellyfin.Plugin.HappyFin.dll <data path>/plugins/HappyFin_0.2.0.0/
+chown -R --reference=<data path>/plugins <data path>/plugins/HappyFin_0.2.0.0   # same owner as the rest (matters with Docker/LXC)
 docker compose restart jellyfin
 ```
 
-Check: `docker logs jellyfin 2>&1 | grep -i happyfin` should show `Loaded plugin: "HappyFin" "0.1.0.0"` and
+Check: `docker logs jellyfin 2>&1 | grep -i happyfin` should show `Loaded plugin: "HappyFin" "0.2.0.0"` and
 `Stream limit service started`. If the first line is missing, the DLL is in the wrong folder or the Jellyfin/.NET version
 is not 12.4. A new version means a new folder; delete the old one. Settings survive because they are tied to the GUID.
 
