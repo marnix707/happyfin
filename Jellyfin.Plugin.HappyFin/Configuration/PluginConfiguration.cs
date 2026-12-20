@@ -58,4 +58,30 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Tekst van de melding. <c>{limit}</c> wordt de limiet. Leeg = ingebouwde tekst in de taal van de server (en/nl).</summary>
     public string StreamLimitMessageText { get; set; } = string.Empty;
+
+    // ---------- Feature 2: welcome message ----------
+
+    /// <summary>
+    /// Shows a welcome screen with a close button in the web client (also the TV web apps) the first
+    /// time a user opens it. Off by default.
+    /// </summary>
+    public bool WelcomeEnabled { get; set; }
+
+    /// <summary>
+    /// True (default): only users created after the feature was first used see it; existing users are
+    /// treated as "already welcomed". False: everyone sees it once.
+    /// </summary>
+    public bool WelcomeOnlyNewUsers { get; set; } = true;
+
+    /// <summary>Title. <c>{name}</c> becomes the user's name. Empty = built-in text in the viewer's language (en/nl).</summary>
+    public string WelcomeTitle { get; set; } = string.Empty;
+
+    /// <summary>Body text (line breaks are kept). Empty = built-in text in the viewer's language (en/nl).</summary>
+    public string WelcomeText { get; set; } = string.Empty;
+
+    /// <summary>Label of the close button. Empty = built-in text in the viewer's language (en/nl).</summary>
+    public string WelcomeButton { get; set; } = string.Empty;
+
+    /// <summary>Raise this number to show the message to everybody again (the settings page has a button for it).</summary>
+    public int WelcomeRevision { get; set; } = 1;
 }

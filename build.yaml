@@ -8,9 +8,9 @@ targetAbi: "12.4.0.0"
 # LET OP: aanpassen aan 12.4
 framework: "net10.0"
 overview: "Home features for your own Jellyfin server in one plugin."
-description: "One plugin with one settings page where every feature has its own section. Feature 1: a server-wide maximum of simultaneous external streams. English and Dutch."
+description: "One plugin with one settings page where every feature has its own section. Features: a server-wide maximum of simultaneous external streams (works behind a reverse proxy such as Pangolin) and a welcome message with a big close button for new users. English and Dutch."
 category: "General"
 owner: "marnix707"
 artifacts:
   - "Jellyfin.Plugin.HappyFin.dll"
-changelog: "First version with the stream limit; English and Dutch UI."
+changelog: "First version: stream limit (reverse proxy aware) and welcome message; English and Dutch UI."

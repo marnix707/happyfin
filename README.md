@@ -11,7 +11,7 @@ the dashboard, one section per feature. The plugin UI is available in **English 
 | # | Feature | Status |
 |---|---------|--------|
 | 1 | Stream limit | **done** |
-| 2 | Welcome messages | planned |
+| 2 | Welcome message | **done** |
 | 3 | User count / statistics | planned |
 | 4 | Self-registration with invite codes | planned |
 
@@ -120,6 +120,35 @@ Built in, not configurable (see `StreamLimitEnforcer.cs`):
 - **Only remotely controllable clients can be stopped** (the official clients, connected through a websocket). For others
   (some DLNA/standalone players) Jellyfin silently swallows the command. The plugin notices, logs a warning and gives up after 3 attempts.
 
+## Feature 2: Welcome message
+
+A welcome screen with a big close button, shown once to each new user the first time they open Jellyfin. It appears in the
+**web client and the TV web apps** (Samsung/LG web apps, browsers, phones) and is styled like the **Nebula** theme: it reads
+Nebula's CSS variables (`--jt-accent`, `--jt-bg-2`, radius, font, TV focus glow) and falls back to Nebula's colours when no
+such theme is active. It is off by default.
+
+- **Easy to hit:** one full-width pill button at the bottom (60 px tall, larger in TV layout), focused automatically, so
+  OK/Enter on a remote, a mouse click or a tap closes it. Back/Esc (also the webOS and Tizen Back keys) close it too. Arrow
+  keys and Tab cannot move the focus to the app behind it.
+- **Shown until it is closed.** It is only marked as read when the user closes it, not when it is shown, so it is not lost
+  when someone leaves early. It never interrupts video playback.
+- **Who sees it:** by default only users created after the feature was first used (existing users count as welcomed). Untick
+  *Only for new users* to show it to everybody once. *Show to everyone again* raises a revision number and shows it again.
+- **Texts:** empty = built-in text in the language of each viewer's web client (English or Dutch). `{name}` becomes the
+  user's name, line breaks are kept. The settings page has a **Preview** button.
+- **Safe by construction:** the text is inserted as plain text (never HTML); the user id comes from the login token, so
+  nobody can read or change someone else's state; the state is a small JSON file next to the plugin settings.
+
+**How it gets into the web client (important):** Jellyfin has no official hook for plugin JavaScript, so while the feature is
+on, the plugin adds one marked `<script>` tag to the web client's `index.html` and removes it again when you switch the
+feature off. This is redone at every server start (a Jellyfin update that restores the file is no problem). If the web
+folder is read-only (some Docker setups), the log says *"cannot edit the web client's index.html"* and the screen does not
+appear; nothing else breaks. Fix: give the Jellyfin process write access to its web folder.
+
+**Not covered:** native apps that do not run the web client (for example the Android TV app, Swiftfin) do not show the
+screen. TV web apps that bundle their own copy of the web client instead of loading it from the server cannot get the script
+either; the dry check is simply whether the screen appears on that TV.
+
 ## Building
 
 Requires the **.NET 10 SDK**.
@@ -149,7 +178,8 @@ Jellyfin.Plugin.HappyFin/
 ├─ PluginServiceRegistrator.cs    registers one IHostedService per feature
 ├─ Configuration/                 PluginConfiguration.cs (one class, prefix per feature) + configPage.html (one <fieldset> per feature, en/nl)
 ├─ Localization/Strings.cs        server-side texts (en/nl)
-└─ Services/StreamLimit/          feature 1: service (Jellyfin glue), enforcer (decision logic, tested), local-network classifier
+├─ Services/StreamLimit/          feature 1: service (Jellyfin glue), enforcer (decision logic, tested), local-network classifier
+└─ Services/Welcome/              feature 2: WelcomeService (who sees it), WelcomeStore (state), WelcomeController (API + script), WebClientInjector + IndexHtmlPatcher, welcome.js
 tests/                            unit tests, plus service tests against a fake ISessionManager
 scripts/                          package.sh, update-manifest.py, check-private.sh, rename.sh
 build.yaml                        plugin metadata (used for the manifest)
@@ -159,8 +189,8 @@ build.yaml                        plugin metadata (used for the manifest)
 
 Touch only the new feature:
 
-1. `Services/<FeatureName>/` with an `IHostedService` (and a separately testable core where it matters).
-2. One line in `PluginServiceRegistrator.cs`: `serviceCollection.AddHostedService<...>();`
+1. `Services/<FeatureName>/` with an `IHostedService` and/or a controller (and a separately testable core where it matters).
+2. A line in `PluginServiceRegistrator.cs`: `serviceCollection.AddHostedService<...>();` (plus `AddSingleton` for shared services).
 3. Fields with their own prefix in `Configuration/PluginConfiguration.cs`.
 4. Its own `<fieldset>`, load/save functions and en/nl texts in `Configuration/configPage.html`; server-side texts in `Localization/Strings.cs`.
 
@@ -177,7 +207,8 @@ Changes namespace, folders, files and text; the GUID stays the same. The plugin 
 All currently set to 12.4 and verified by compiling and running against a real Jellyfin 12.4 server:
 `TargetFramework` and the `Jellyfin.Controller` version in both csproj files, `targetAbi`/`framework` in `build.yaml`,
 `dotnet-version` in the workflows, and the APIs the feature uses (`ISessionManager`: `PlaybackStart`/`PlaybackStopped`,
-`Sessions`, `SendMessageCommand`, `SendPlaystateCommand`; `IPluginServiceRegistrator.RegisterServices`; `IServerConfigurationManager.Configuration.UICulture`).
+`Sessions`, `SendMessageCommand`, `SendPlaystateCommand`; `IPluginServiceRegistrator.RegisterServices`; `IServerConfigurationManager.Configuration.UICulture`;
+welcome message: `[Authorize]` (the default policy; in 12.4 there is no `DefaultAuthorization` policy), the `Jellyfin-UserId` claim, `IUserManager.GetUsersIds/GetUserById`, `IServerApplicationPaths.WebPath`, `IApplicationPaths.PluginConfigurationsPath`).
 
 ## Security and privacy (public repository)
 
@@ -191,7 +222,8 @@ Everything here, including the whole git history, is public. Therefore:
 - **Git e-mail:** a commit contains your e-mail address, even after later deletion. Use the GitHub noreply address
   (`git config user.email "<id>+<username>@users.noreply.github.com"`), enable *Keep my email addresses private* and
   *Block command line pushes that expose my email*. The check fails if the history contains any other address.
-- The plugin sends nothing to the outside world and contains no keys; settings live only on your own server.
+- The plugin sends nothing to the outside world and contains no keys; settings live only on your own server. The one file it
+  touches outside its own folder is the web client's `index.html` (one marked script tag, only while the welcome message is on).
 - **CI permissions:** `build.yml` is read-only and uses no secrets (also for pull requests from forks). Only `release.yml`
   can write, and only on tags you push. In GitHub *Settings → Actions*, require approval for workflows from forks and protect `v*` tags.
 - All NuGet packages are pinned to an exact version.

@@ -33,6 +33,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Controllers (the welcome API) need ASP.NET Core; the server provides it at runtime. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Laat het testproject de (interne) service-constructor en EvaluateAsync gebruiken. -->
     <InternalsVisibleTo Include="Jellyfin.Plugin.HappyFin.Tests" />
   </ItemGroup>
@@ -40,6 +45,8 @@
   <ItemGroup>
     <!-- De instellingenpagina wordt ín de DLL ingebakken; Plugin.GetPages() serveert hem. -->
     <EmbeddedResource Include="Configuration\configPage.html" />
+    <!-- Script that draws the welcome screen in the web client; served by WelcomeController. -->
+    <EmbeddedResource Include="Services\Welcome\welcome.js" />
   </ItemGroup>
 
 </Project>

@@ -16,17 +16,30 @@ public static class Strings
     /// <summary>Key: viewer notification text.</summary>
     public const string StreamLimitMessageText = "StreamLimit.MessageText";
 
+    /// <summary>Key: welcome message title (<c>{name}</c> = the user's name).</summary>
+    public const string WelcomeTitle = "Welcome.Title";
+    /// <summary>Key: welcome message body.</summary>
+    public const string WelcomeText = "Welcome.Text";
+    /// <summary>Key: label of the close button.</summary>
+    public const string WelcomeButton = "Welcome.Button";
+
     private static readonly Dictionary<string, Dictionary<string, string>> Table = new(StringComparer.OrdinalIgnoreCase)
     {
         ["en"] = new()
         {
             [StreamLimitMessageHeader] = "Stream limit reached",
-            [StreamLimitMessageText] = "{limit} people are already watching from outside the network. Please try again later."
+            [StreamLimitMessageText] = "{limit} people are already watching from outside the network. Please try again later.",
+            [WelcomeTitle] = "Welcome, {name}!",
+            [WelcomeText] = "Great to have you here. Take a look around, press play and enjoy. Something not working? Just let the server owner know.",
+            [WelcomeButton] = "Let's go"
         },
         ["nl"] = new()
         {
             [StreamLimitMessageHeader] = "Streamlimiet bereikt",
-            [StreamLimitMessageText] = "Er kijken al {limit} mensen van buiten het netwerk mee. Probeer het later opnieuw."
+            [StreamLimitMessageText] = "Er kijken al {limit} mensen van buiten het netwerk mee. Probeer het later opnieuw.",
+            [WelcomeTitle] = "Welkom, {name}!",
+            [WelcomeText] = "Fijn dat je er bent. Neem rustig een kijkje, druk op afspelen en geniet. Werkt er iets niet? Laat het de beheerder van de server weten.",
+            [WelcomeButton] = "Aan de slag"
         }
     };
 

@@ -51,9 +51,9 @@
                     </div>
 
                     <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="StreamLimitProxyNetworks" data-i18n="sl.proxy"></label>
+                        <label class="inputLabeled inputLabel" for="StreamLimitProxyNetworks" data-i18n="sl.pxy"></label>
                         <input id="StreamLimitProxyNetworks" type="text" is="emby-input" placeholder="100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8" />
-                        <div class="fieldDescription" data-i18n="sl.proxy.help"></div>
+                        <div class="fieldDescription" data-i18n="sl.pxy.help"></div>
                     </div>
 
                     <div class="inputContainer">
@@ -81,6 +81,60 @@
                     </div>
 
                     <div class="fieldDescription" style="margin-top: 1em;" data-i18n="sl.proxy"></div>
+                </fieldset>
+
+                <!-- ============================================================
+                     Feature 2: Welcome message (fields start with "Welcome")
+                     ============================================================ -->
+                <fieldset id="section-welcome" class="verticalSection-extrabottompadding">
+                    <legend><h3 data-i18n="wm.title"></h3></legend>
+
+                    <div class="fieldDescription" data-i18n="wm.intro"></div>
+                    <br>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="WelcomeEnabled" type="checkbox" is="emby-checkbox" />
+                            <span data-i18n="wm.enabled"></span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription" data-i18n="wm.enabled.help"></div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="WelcomeOnlyNewUsers" type="checkbox" is="emby-checkbox" />
+                            <span data-i18n="wm.onlynew"></span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription" data-i18n="wm.onlynew.help"></div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="WelcomeTitle" data-i18n="wm.header"></label>
+                        <input id="WelcomeTitle" type="text" is="emby-input" maxlength="100" />
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="WelcomeText" data-i18n="wm.text"></label>
+                        <textarea id="WelcomeText" is="emby-textarea" class="emby-textarea" rows="5" maxlength="1000"
+                                  style="width: 100%;"></textarea>
+                        <div class="fieldDescription" data-i18n="wm.text.help"></div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="WelcomeButton" data-i18n="wm.button"></label>
+                        <input id="WelcomeButton" type="text" is="emby-input" maxlength="40" />
+                    </div>
+
+                    <div>
+                        <button id="WelcomePreview" is="emby-button" type="button" class="raised emby-button">
+                            <span data-i18n="wm.preview"></span>
+                        </button>
+                        <button id="WelcomeAgain" is="emby-button" type="button" class="raised emby-button">
+                            <span data-i18n="wm.again"></span>
+                        </button>
+                    </div>
+                    <div id="WelcomeAgainHint" class="fieldDescription" style="margin-top: 0.5em;"></div>
+                    <div class="fieldDescription" style="margin-top: 1em;" data-i18n="wm.notes"></div>
                 </fieldset>
 
                 <!-- Next features go here as their own <fieldset>. -->
@@ -118,8 +172,25 @@
                     'sl.dryrun.help': 'Recommended the first time. For every playback start the Jellyfin log shows which IP is seen and whether it counts as local or external, and which stream <em>would</em> be stopped. Only turn this off when that looks right.',
                     'sl.max': 'Maximum number of simultaneous external streams',
                     'sl.max.help': 'Minimum 1. A lower value is raised to 1 by the plugin, so a typo cannot block all external streams.',
-                    'sl.proxy': 'Reverse proxy / tunnel addresses (count as external)',
-                    'sl.proxy.help': 'Behind a reverse proxy such as Pangolin, Jellyfin often only sees the address of the tunnel or proxy instead of the viewer\u2019s real IP. Traffic from these addresses is counted as EXTERNAL, even though the address looks private. Default: WireGuard/CGNAT (100.64.0.0/10), Docker bridge (172.16.0.0/12) and loopback. Wins over the local networks. Better still: add the proxy under Known proxies in Jellyfin so real IPs are used. Remove a range here if real local clients use it (e.g. Tailscale).',
+                    'sl.pxy': 'Reverse proxy / tunnel addresses (count as external)',
+                    'sl.pxy.help': 'Behind a reverse proxy such as Pangolin, Jellyfin often only sees the address of the tunnel or proxy instead of the viewer\u2019s real IP. Traffic from these addresses is counted as EXTERNAL, even though the address looks private. Default: WireGuard/CGNAT (100.64.0.0/10), Docker bridge (172.16.0.0/12) and loopback. Wins over the local networks. Better still: add the proxy under Known proxies in Jellyfin so real IPs are used. Remove a range here if real local clients use it (e.g. Tailscale).',
+                    'wm.title': 'Welcome message',
+                    'wm.intro': 'Shows a welcome screen with a big close button the first time someone opens Jellyfin. It appears in the web client and the TV web apps (Samsung, LG), styled like your theme (Nebula colours). Native apps (for example the Android TV app) do not show it.',
+                    'wm.enabled': 'Show the welcome message',
+                    'wm.enabled.help': 'When switched on, the plugin adds one script tag to the web client\u2019s index.html; when switched off it is removed again.',
+                    'wm.onlynew': 'Only for new users',
+                    'wm.onlynew.help': 'On: people who already have an account when the message is first used count as welcomed. Off: everyone sees it once.',
+                    'wm.header': 'Title',
+                    'wm.header.placeholder': 'Welcome, {name}!',
+                    'wm.text': 'Message',
+                    'wm.text.placeholder': 'Great to have you here. Take a look around, press play and enjoy. Something not working? Just let the server owner know.',
+                    'wm.text.help': '<code>{name}</code> becomes the user\u2019s name. Line breaks are kept. Leave title, message and button empty for the built-in text in the language of each viewer\u2019s web client (English or Dutch).',
+                    'wm.button': 'Button text',
+                    'wm.button.placeholder': 'Let\u2019s go',
+                    'wm.preview': 'Preview',
+                    'wm.again': 'Show to everyone again',
+                    'wm.again.done': 'Everyone will see the message again after you click Save.',
+                    'wm.notes': 'The message is only marked as read when the user closes it with the button (or Back/Esc), so it is not lost if they leave early. Playing a video is never interrupted.',
                     'sl.extra': 'Extra networks that count as local (optional)',
                     'sl.extra.help': 'In addition to 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local and IPv6 ULA. Separate with commas. Ranges that are also in the proxy list count as external. Ranges that are too broad (smaller than /8) are rejected and logged.',
                     'sl.notify': 'Send the viewer a message before the stream is stopped',
@@ -128,7 +199,7 @@
                     'sl.text': 'Message text',
                     'sl.text.placeholder': '{limit} people are already watching from outside the network. Please try again later.',
                     'sl.text.help': '<code>{limit}</code> is replaced by the configured limit. Leave title and text empty to use the built-in message in the server language (English or Dutch); a text you type is sent as it is.',
-                    'sl.proxy': '<strong>Note:</strong> if Jellyfin runs behind a reverse proxy or tunnel, add the address of that proxy under Dashboard &rarr; Networking &rarr; <em>Known proxies</em>. Otherwise Jellyfin sees the (local) IP of the proxy, every external viewer looks local, and the limit does nothing. Check this with the dry run.',
+                    'sl.proxy': '<strong>Note:</strong> behind a reverse proxy or tunnel (such as Pangolin) the field above makes the limit work out of the box. Check it with a dry run: the log shows the IP that Jellyfin sees for every stream and whether it counts as external or local.',
                     'status.off': 'Status: OFF. Nothing happens.',
                     'status.dry': 'Status: DRY RUN. Log lines only, nothing is stopped.',
                     'status.active': 'Status: ACTIVE. Excess external streams are stopped.'
@@ -143,8 +214,25 @@
                     'sl.dryrun.help': 'Aanbevolen voor de eerste keer. In het Jellyfin-logboek zie je per afspeelstart welk IP gezien wordt en of het als lokaal of extern geldt, en welke stream gestopt <em>zou</em> worden. Zet dit pas uit als dat klopt.',
                     'sl.max': 'Maximaal aantal gelijktijdige externe streams',
                     'sl.max.help': 'Minimaal 1. Een lagere waarde wordt door de plugin automatisch naar 1 gezet, zodat een typefout niet alle externe streams blokkeert.',
-                    'sl.proxy': 'Reverse proxy- / tunneladressen (tellen als extern)',
-                    'sl.proxy.help': 'Achter een reverse proxy zoals Pangolin ziet Jellyfin vaak alleen het adres van de tunnel of proxy in plaats van het echte IP van de kijker. Verkeer van deze adressen telt als EXTERN, ook al lijkt het adres privé. Standaard: WireGuard/CGNAT (100.64.0.0/10), Docker-bridge (172.16.0.0/12) en loopback. Wint van de lokale netwerken. Nog beter: zet de proxy bij Bekende proxy\u2019s in Jellyfin, dan worden echte IP\u2019s gebruikt. Haal hier een range weg als echte lokale clients die gebruiken (bv. Tailscale).',
+                    'sl.pxy': 'Reverse proxy- / tunneladressen (tellen als extern)',
+                    'sl.pxy.help': 'Achter een reverse proxy zoals Pangolin ziet Jellyfin vaak alleen het adres van de tunnel of proxy in plaats van het echte IP van de kijker. Verkeer van deze adressen telt als EXTERN, ook al lijkt het adres privé. Standaard: WireGuard/CGNAT (100.64.0.0/10), Docker-bridge (172.16.0.0/12) en loopback. Wint van de lokale netwerken. Nog beter: zet de proxy bij Bekende proxy\u2019s in Jellyfin, dan worden echte IP\u2019s gebruikt. Haal hier een range weg als echte lokale clients die gebruiken (bv. Tailscale).',
+                    'wm.title': 'Welkomstbericht',
+                    'wm.intro': 'Toont de eerste keer dat iemand Jellyfin opent een welkomstscherm met een grote sluitknop. Het verschijnt in de webclient en de TV-webapps (Samsung, LG), in de stijl van je thema (Nebula-kleuren). Native apps (bijvoorbeeld de Android TV-app) tonen het niet.',
+                    'wm.enabled': 'Welkomstbericht tonen',
+                    'wm.enabled.help': 'Als dit aan staat, voegt de plugin \u00e9\u00e9n script-tag toe aan de index.html van de webclient; als het uit staat wordt die weer verwijderd.',
+                    'wm.onlynew': 'Alleen voor nieuwe gebruikers',
+                    'wm.onlynew.help': 'Aan: wie al een account heeft op het moment dat het bericht voor het eerst wordt gebruikt, telt als verwelkomd. Uit: iedereen ziet het \u00e9\u00e9n keer.',
+                    'wm.header': 'Titel',
+                    'wm.header.placeholder': 'Welkom, {name}!',
+                    'wm.text': 'Bericht',
+                    'wm.text.placeholder': 'Fijn dat je er bent. Neem rustig een kijkje, druk op afspelen en geniet. Werkt er iets niet? Laat het de beheerder van de server weten.',
+                    'wm.text.help': '<code>{name}</code> wordt de naam van de gebruiker. Regeleinden blijven behouden. Laat titel, bericht en knop leeg voor de ingebouwde tekst in de taal van de webclient van elke kijker (Engels of Nederlands).',
+                    'wm.button': 'Knoptekst',
+                    'wm.button.placeholder': 'Aan de slag',
+                    'wm.preview': 'Voorbeeld',
+                    'wm.again': 'Opnieuw aan iedereen tonen',
+                    'wm.again.done': 'Iedereen ziet het bericht opnieuw nadat je op Opslaan klikt.',
+                    'wm.notes': 'Het bericht geldt pas als gelezen wanneer de gebruiker het sluit met de knop (of Terug/Esc), zodat het niet verloren gaat als iemand eerder weggaat. Het afspelen van een video wordt nooit onderbroken.',
                     'sl.extra': 'Extra netwerken die als lokaal gelden (optioneel)',
                     'sl.extra.help': 'Naast 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local en IPv6 ULA. Gescheiden door komma\u2019s. Ranges die ook in de proxylijst staan, tellen als extern. Te brede ranges (kleiner dan /8) worden geweigerd en gelogd.',
                     'sl.notify': 'Kijker een melding sturen voordat de stream stopt',
@@ -153,7 +241,7 @@
                     'sl.text': 'Tekst van de melding',
                     'sl.text.placeholder': 'Er kijken al {limit} mensen van buiten het netwerk mee. Probeer het later opnieuw.',
                     'sl.text.help': '<code>{limit}</code> wordt vervangen door de ingestelde limiet. Laat titel en tekst leeg voor de ingebouwde melding in de taal van de server (Engels of Nederlands); een tekst die je zelf typt wordt letterlijk verstuurd.',
-                    'sl.proxy': '<strong>Let op:</strong> staat Jellyfin achter een reverse proxy of tunnel, voeg dan het adres van die proxy toe onder Dashboard &rarr; Netwerk &rarr; <em>Known proxies</em> (bekende proxy\u2019s). Anders ziet Jellyfin het (lokale) IP van de proxy en lijkt elke externe kijker lokaal; de limiet doet dan niets. Controleer dit met proefdraaien.',
+                    'sl.proxy': '<strong>Let op:</strong> achter een reverse proxy of tunnel (zoals Pangolin) zorgt het veld hierboven dat de limiet standaard werkt. Controleer dit met proefdraaien: de log toont het IP dat Jellyfin voor elke stream ziet en of het als extern of lokaal telt.',
                     'status.off': 'Status: UIT. Er gebeurt niets.',
                     'status.dry': 'Status: PROEFDRAAIEN. Alleen logregels, er wordt niets gestopt.',
                     'status.active': 'Status: ACTIEF. Overtollige externe streams worden gestopt.'
@@ -177,6 +265,9 @@
                 page.querySelectorAll('[data-i18n]').forEach(function (el) { el.innerHTML = t(el.getAttribute('data-i18n')); });
                 $('StreamLimitMessageHeader').setAttribute('placeholder', t('sl.header.placeholder'));
                 $('StreamLimitMessageText').setAttribute('placeholder', t('sl.text.placeholder'));
+                $('WelcomeTitle').setAttribute('placeholder', t('wm.header.placeholder'));
+                $('WelcomeText').setAttribute('placeholder', t('wm.text.placeholder'));
+                $('WelcomeButton').setAttribute('placeholder', t('wm.button.placeholder'));
                 updateStreamLimitHint();
             }
 
@@ -217,12 +308,56 @@
             $('StreamLimitEnabled').addEventListener('change', updateStreamLimitHint);
             $('StreamLimitDryRun').addEventListener('change', updateStreamLimitHint);
 
+            // ---------- Feature 2: Welcome message ----------
+            var welcomeRevision = 1;
+
+            function loadWelcome(config) {
+                $('WelcomeEnabled').checked = !!config.WelcomeEnabled;
+                $('WelcomeOnlyNewUsers').checked = config.WelcomeOnlyNewUsers !== false;
+                $('WelcomeTitle').value = config.WelcomeTitle || '';
+                $('WelcomeText').value = config.WelcomeText || '';
+                $('WelcomeButton').value = config.WelcomeButton || '';
+                welcomeRevision = config.WelcomeRevision || 1;
+                $('WelcomeAgainHint').textContent = '';
+            }
+
+            function saveWelcome(config) {
+                config.WelcomeEnabled = $('WelcomeEnabled').checked;
+                config.WelcomeOnlyNewUsers = $('WelcomeOnlyNewUsers').checked;
+                config.WelcomeTitle = $('WelcomeTitle').value;
+                config.WelcomeText = $('WelcomeText').value;
+                config.WelcomeButton = $('WelcomeButton').value;
+                config.WelcomeRevision = welcomeRevision;
+            }
+
+            $('WelcomeAgain').addEventListener('click', function () {
+                welcomeRevision += 1;
+                $('WelcomeAgainHint').textContent = t('wm.again.done');
+            });
+
+            // Preview: loads the same script the web client uses and shows the screen with the values in the form.
+            $('WelcomePreview').addEventListener('click', function () {
+                function run() {
+                    window.HappyFinWelcome.preview({
+                        title: $('WelcomeTitle').value || t('wm.header.placeholder'),
+                        text: $('WelcomeText').value || t('wm.text.placeholder'),
+                        button: $('WelcomeButton').value || t('wm.button.placeholder')
+                    });
+                }
+                if (window.HappyFinWelcome) { run(); return; }
+                var script = document.createElement('script');
+                script.src = ApiClient.getUrl('HappyFin/Welcome/client.js');
+                script.onload = run;
+                document.head.appendChild(script);
+            });
+
             // ---------- Shared ----------
             page.addEventListener('pageshow', function () {
                 applyTranslations();
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                     loadStreamLimit(config);
+                    loadWelcome(config);
                     Dashboard.hideLoadingMsg();
                 });
             });
@@ -233,6 +368,7 @@
                 // Fetch the current config first, so fields of other features (that this page may not know) are not overwritten.
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                     saveStreamLimit(config);
+                    saveWelcome(config);
                     ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
                     });

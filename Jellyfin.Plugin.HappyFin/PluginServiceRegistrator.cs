@@ -1,4 +1,5 @@
 using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
+using Jellyfin.Plugin.HappyFin.Services.Welcome;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +18,10 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         // Feature 1: streamlimiet
         serviceCollection.AddHostedService<StreamLimitService>();
 
-        // Volgende features komen hier (elk als eigen IHostedService), bv.:
-        // serviceCollection.AddHostedService<WelcomeMessageService>();
+        // Feature 2: welcome message (state + API + web client script)
+        serviceCollection.AddSingleton<WelcomeService>();
+        serviceCollection.AddHostedService<WebClientInjector>();
+
+        // Next features go here (each its own service in Services/<Name>/).
     }
 }
