@@ -184,3 +184,6 @@ Everything here, including the whole git history, is public. Therefore:
 - **CI permissions:** `build.yml` is read-only and uses no secrets (also for pull requests from forks). Only `release.yml`
   can write, and only on tags you push. In GitHub *Settings → Actions*, require approval for workflows from forks and protect `v*` tags.
 - All NuGet packages are pinned to an exact version.
+
+
+No way to push tags? In GitHub open **Actions → Release → Run workflow**: it creates the tag `v<version>` itself from the csproj version.
