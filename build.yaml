@@ -1,0 +1,18 @@
+---
+# Metadata voor JPRM (Jellyfin Plugin Repository Manager) en voor jezelf.
+# Voor installatie op je eigen server heb je dit bestand niet nodig: je kopieert gewoon de DLL
+# (zie README). Het is er voor als je ooit een eigen plugin-repository/manifest wilt maken.
+name: "NepHub"
+guid: "26d9cb8d-d7a1-4fdf-9d61-719c87574950"   # NIET wijzigen
+version: "0.1.0.0"                              # gelijk houden aan <Version> in het csproj
+# LET OP: aanpassen aan 12.4
+targetAbi: "12.4.0.0"
+# LET OP: aanpassen aan 12.4
+framework: "net10.0"
+overview: "Huis-features voor de eigen Jellyfin-server in één plugin."
+description: "Eén plugin met één instellingenpagina waar elke feature een eigen sectie heeft. Feature 1: serverbreed maximum aantal gelijktijdige externe streams."
+category: "General"
+owner: "Thuisserver"
+artifacts:
+  - "Jellyfin.Plugin.NepHub.dll"
+changelog: "Eerste versie met de streamlimiet."

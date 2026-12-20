@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Publieke repo: de CI mag niets schrijven en gebruikt geen secrets. Ook niet bij pull requests van forks.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Afspraak: CI draait op ubuntu-latest.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # LET OP: aanpassen aan 12.4 (Jellyfin 12.4 = .NET 10)
+          dotnet-version: 10.0.x
+
+      - name: Geen geheimen/e-mailadressen in de repo
+        run: scripts/check-private.sh
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Test
+        run: dotnet test --no-build -c Release
+
+      - name: Package
+        run: scripts/package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NepHub-plugin
+          path: artifacts/
+          if-no-files-found: error

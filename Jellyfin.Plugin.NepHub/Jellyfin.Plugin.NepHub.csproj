@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- LET OP: aanpassen aan 12.4 -->
+    <!-- Jellyfin 12.4 draait op .NET 10 (zie de nuspec van Jellyfin.Controller 12.4.0:
+         targetFramework net10.0). Een plugin MOET hetzelfde framework als de server gebruiken. -->
+    <TargetFramework>net10.0</TargetFramework>
+
+    <RootNamespace>Jellyfin.Plugin.NepHub</RootNamespace>
+    <AssemblyName>Jellyfin.Plugin.NepHub</AssemblyName>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Version>0.1.0.0</Version>
+
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+
+    <!-- Publieke repo: geen lokale build-paden (zoals /home/<gebruiker>/...) in de DLL/debug-info. -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src/Jellyfin.Plugin.NepHub</PathMap>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- LET OP: aanpassen aan 12.4 -->
+    <!-- Vast gepinde versie (geen "*" of ranges). Dit moet gelijk zijn aan je serverversie.
+         ExcludeAssets="runtime": de server levert Jellyfin.*.dll zelf; we mogen ze niet
+         meekopiëren naar de plugin-map (dat geeft versie-conflicten). -->
+    <PackageReference Include="Jellyfin.Controller" Version="12.4.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Laat het testproject de (interne) service-constructor en EvaluateAsync gebruiken. -->
+    <InternalsVisibleTo Include="Jellyfin.Plugin.NepHub.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- De instellingenpagina wordt ín de DLL ingebakken; Plugin.GetPages() serveert hem. -->
+    <EmbeddedResource Include="Configuration\configPage.html" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>NepHub</title>
+</head>
+<body>
+<div id="NepHubConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">NepHub</h2>
+
+            <form id="NepHubConfigForm">
+
+                <!-- ============================================================
+                     Feature 1: Streamlimiet
+                     Elke feature krijgt zo'n eigen <fieldset>. Voeg een volgende
+                     feature als apart blok toe en geef zijn velden dezelfde prefix
+                     als in PluginConfiguration.cs (bv. "WelcomeMessage...").
+                     ============================================================ -->
+                <fieldset id="section-streamlimit" class="verticalSection-extrabottompadding">
+                    <legend><h3>Streamlimiet</h3></legend>
+
+                    <div class="fieldDescription">
+                        Beperkt het aantal gelijktijdige streams van <strong>buiten</strong> het lokale netwerk.
+                        Lokale streams (RFC1918) tellen niet mee en worden nooit gestopt. Bij overschrijding krijgt de
+                        <strong>nieuwste</strong> externe stream een melding en wordt hij gestopt.
+                    </div>
+                    <br>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="StreamLimitEnabled" type="checkbox" is="emby-checkbox" />
+                            <span>Streamlimiet inschakelen</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Staat standaard uit, zodat een nieuw geïnstalleerde plugin nooit meteen streams stopt.
+                        </div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="StreamLimitDryRun" type="checkbox" is="emby-checkbox" />
+                            <span>Proefdraaien (alleen loggen, niets stoppen)</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Aanbevolen voor de eerste keer. In het Jellyfin-logboek zie je per afspeelstart welk IP gezien
+                            wordt en of het als lokaal of extern geldt, en welke stream gestopt <em>zou</em> worden.
+                            Zet dit pas uit als dat klopt.
+                        </div>
+                    </div>
+
+                    <div id="StreamLimitModeHint" class="fieldDescription" style="margin: 0.5em 0 1em; font-weight: bold;"></div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitMaxExternalStreams">
+                            Maximaal aantal gelijktijdige externe streams
+                        </label>
+                        <input id="StreamLimitMaxExternalStreams" type="number" is="emby-input" min="1" max="100" step="1" required />
+                        <div class="fieldDescription">
+                            Minimaal 1. Een lagere waarde wordt door de plugin automatisch naar 1 gezet, zodat een typefout
+                            niet alle externe streams blokkeert.
+                        </div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitExtraLocalNetworks">
+                            Extra netwerken die als lokaal gelden (optioneel)
+                        </label>
+                        <input id="StreamLimitExtraLocalNetworks" type="text" is="emby-input" placeholder="bv. 100.64.0.0/10, 10.8.0.5" />
+                        <div class="fieldDescription">
+                            Naast 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local en IPv6 ULA. Gescheiden door komma's.
+                            Handig voor Tailscale (100.64.0.0/10). Te brede ranges (kleiner dan /8) worden geweigerd en gelogd.
+                        </div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="StreamLimitNotifyViewer" type="checkbox" is="emby-checkbox" />
+                            <span>Kijker een melding sturen voordat de stream stopt</span>
+                        </label>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitMessageHeader">Titel van de melding</label>
+                        <input id="StreamLimitMessageHeader" type="text" is="emby-input" maxlength="100" />
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitMessageText">Tekst van de melding</label>
+                        <input id="StreamLimitMessageText" type="text" is="emby-input" maxlength="300" />
+                        <div class="fieldDescription">
+                            <code>{limit}</code> wordt vervangen door de ingestelde limiet.
+                        </div>
+                    </div>
+
+                    <div class="fieldDescription" style="margin-top: 1em;">
+                        <strong>Let op:</strong> staat Jellyfin achter een reverse proxy of tunnel, voeg dan het adres van die
+                        proxy toe onder Dashboard &rarr; Netwerk &rarr; <em>Known proxies</em> (bekende proxy's). Anders ziet Jellyfin
+                        het (lokale) IP van de proxy en lijkt elke externe kijker lokaal; de limiet doet dan niets.
+                        Controleer dit met proefdraaien.
+                    </div>
+                </fieldset>
+
+                <!-- Volgende features komen hier als eigen <fieldset>. -->
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <span>Opslaan</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            // Moet gelijk zijn aan Plugin.PluginGuid in Plugin.cs. NIET wijzigen.
+            var pluginId = '26d9cb8d-d7a1-4fdf-9d61-719c87574950';
+            var page = document.querySelector('#NepHubConfigPage');
+            var form = document.querySelector('#NepHubConfigForm');
+
+            function $(id) { return page.querySelector('#' + id); }
+
+            // ---------- Feature 1: Streamlimiet ----------
+            function loadStreamLimit(config) {
+                $('StreamLimitEnabled').checked = !!config.StreamLimitEnabled;
+                $('StreamLimitDryRun').checked = !!config.StreamLimitDryRun;
+                $('StreamLimitMaxExternalStreams').value = config.StreamLimitMaxExternalStreams;
+                $('StreamLimitExtraLocalNetworks').value = config.StreamLimitExtraLocalNetworks || '';
+                $('StreamLimitNotifyViewer').checked = !!config.StreamLimitNotifyViewer;
+                $('StreamLimitMessageHeader').value = config.StreamLimitMessageHeader || '';
+                $('StreamLimitMessageText').value = config.StreamLimitMessageText || '';
+                updateStreamLimitHint();
+            }
+
+            function saveStreamLimit(config) {
+                var limit = parseInt($('StreamLimitMaxExternalStreams').value, 10);
+                config.StreamLimitEnabled = $('StreamLimitEnabled').checked;
+                config.StreamLimitDryRun = $('StreamLimitDryRun').checked;
+                config.StreamLimitMaxExternalStreams = (isNaN(limit) || limit < 1) ? 1 : limit;
+                // Toon meteen de waarde die echt wordt opgeslagen (bij een ongeldige invoer dus 1).
+                $('StreamLimitMaxExternalStreams').value = config.StreamLimitMaxExternalStreams;
+                config.StreamLimitExtraLocalNetworks = $('StreamLimitExtraLocalNetworks').value.trim();
+                config.StreamLimitNotifyViewer = $('StreamLimitNotifyViewer').checked;
+                config.StreamLimitMessageHeader = $('StreamLimitMessageHeader').value;
+                config.StreamLimitMessageText = $('StreamLimitMessageText').value;
+            }
+
+            function updateStreamLimitHint() {
+                var hint = $('StreamLimitModeHint');
+                var enabled = $('StreamLimitEnabled').checked;
+                var dry = $('StreamLimitDryRun').checked;
+                if (!enabled) {
+                    hint.textContent = 'Status: UIT. Er gebeurt niets.';
+                } else if (dry) {
+                    hint.textContent = 'Status: PROEFDRAAIEN. Alleen logregels, er wordt niets gestopt.';
+                } else {
+                    hint.textContent = 'Status: ACTIEF. Overtollige externe streams worden gestopt.';
+                }
+            }
+
+            $('StreamLimitEnabled').addEventListener('change', updateStreamLimitHint);
+            $('StreamLimitDryRun').addEventListener('change', updateStreamLimitHint);
+
+            // ---------- Gedeeld ----------
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    loadStreamLimit(config);
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                // Eerst de actuele config ophalen, zodat velden van andere features
+                // (die deze pagina misschien niet kent) niet overschreven worden.
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    saveStreamLimit(config);
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                    });
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
