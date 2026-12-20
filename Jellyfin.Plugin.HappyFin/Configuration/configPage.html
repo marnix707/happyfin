@@ -51,8 +51,14 @@
                     </div>
 
                     <div class="inputContainer">
+                        <label class="inputLabeled inputLabel" for="StreamLimitProxyNetworks" data-i18n="sl.proxy"></label>
+                        <input id="StreamLimitProxyNetworks" type="text" is="emby-input" placeholder="100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8" />
+                        <div class="fieldDescription" data-i18n="sl.proxy.help"></div>
+                    </div>
+
+                    <div class="inputContainer">
                         <label class="inputLabeled inputLabel" for="StreamLimitExtraLocalNetworks" data-i18n="sl.extra"></label>
-                        <input id="StreamLimitExtraLocalNetworks" type="text" is="emby-input" placeholder="100.64.0.0/10, 10.8.0.5" />
+                        <input id="StreamLimitExtraLocalNetworks" type="text" is="emby-input" placeholder="10.8.0.0/24, 192.0.2.7" />
                         <div class="fieldDescription" data-i18n="sl.extra.help"></div>
                     </div>
 
@@ -112,8 +118,10 @@
                     'sl.dryrun.help': 'Recommended the first time. For every playback start the Jellyfin log shows which IP is seen and whether it counts as local or external, and which stream <em>would</em> be stopped. Only turn this off when that looks right.',
                     'sl.max': 'Maximum number of simultaneous external streams',
                     'sl.max.help': 'Minimum 1. A lower value is raised to 1 by the plugin, so a typo cannot block all external streams.',
+                    'sl.proxy': 'Reverse proxy / tunnel addresses (count as external)',
+                    'sl.proxy.help': 'Behind a reverse proxy such as Pangolin, Jellyfin often only sees the address of the tunnel or proxy instead of the viewer\u2019s real IP. Traffic from these addresses is counted as EXTERNAL, even though the address looks private. Default: WireGuard/CGNAT (100.64.0.0/10), Docker bridge (172.16.0.0/12) and loopback. Wins over the local networks. Better still: add the proxy under Known proxies in Jellyfin so real IPs are used. Remove a range here if real local clients use it (e.g. Tailscale).',
                     'sl.extra': 'Extra networks that count as local (optional)',
-                    'sl.extra.help': 'In addition to 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local and IPv6 ULA. Separate with commas. Handy for Tailscale (100.64.0.0/10). Ranges that are too broad (smaller than /8) are rejected and logged.',
+                    'sl.extra.help': 'In addition to 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local and IPv6 ULA. Separate with commas. Ranges that are also in the proxy list count as external. Ranges that are too broad (smaller than /8) are rejected and logged.',
                     'sl.notify': 'Send the viewer a message before the stream is stopped',
                     'sl.header': 'Message title',
                     'sl.header.placeholder': 'Stream limit reached',
@@ -135,8 +143,10 @@
                     'sl.dryrun.help': 'Aanbevolen voor de eerste keer. In het Jellyfin-logboek zie je per afspeelstart welk IP gezien wordt en of het als lokaal of extern geldt, en welke stream gestopt <em>zou</em> worden. Zet dit pas uit als dat klopt.',
                     'sl.max': 'Maximaal aantal gelijktijdige externe streams',
                     'sl.max.help': 'Minimaal 1. Een lagere waarde wordt door de plugin automatisch naar 1 gezet, zodat een typefout niet alle externe streams blokkeert.',
+                    'sl.proxy': 'Reverse proxy- / tunneladressen (tellen als extern)',
+                    'sl.proxy.help': 'Achter een reverse proxy zoals Pangolin ziet Jellyfin vaak alleen het adres van de tunnel of proxy in plaats van het echte IP van de kijker. Verkeer van deze adressen telt als EXTERN, ook al lijkt het adres privé. Standaard: WireGuard/CGNAT (100.64.0.0/10), Docker-bridge (172.16.0.0/12) en loopback. Wint van de lokale netwerken. Nog beter: zet de proxy bij Bekende proxy\u2019s in Jellyfin, dan worden echte IP\u2019s gebruikt. Haal hier een range weg als echte lokale clients die gebruiken (bv. Tailscale).',
                     'sl.extra': 'Extra netwerken die als lokaal gelden (optioneel)',
-                    'sl.extra.help': 'Naast 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local en IPv6 ULA. Gescheiden door komma\u2019s. Handig voor Tailscale (100.64.0.0/10). Te brede ranges (kleiner dan /8) worden geweigerd en gelogd.',
+                    'sl.extra.help': 'Naast 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local en IPv6 ULA. Gescheiden door komma\u2019s. Ranges die ook in de proxylijst staan, tellen als extern. Te brede ranges (kleiner dan /8) worden geweigerd en gelogd.',
                     'sl.notify': 'Kijker een melding sturen voordat de stream stopt',
                     'sl.header': 'Titel van de melding',
                     'sl.header.placeholder': 'Streamlimiet bereikt',
@@ -176,6 +186,7 @@
                 $('StreamLimitDryRun').checked = !!config.StreamLimitDryRun;
                 $('StreamLimitMaxExternalStreams').value = config.StreamLimitMaxExternalStreams;
                 $('StreamLimitExtraLocalNetworks').value = config.StreamLimitExtraLocalNetworks || '';
+                $('StreamLimitProxyNetworks').value = config.StreamLimitProxyNetworks || '';
                 $('StreamLimitNotifyViewer').checked = !!config.StreamLimitNotifyViewer;
                 // Empty = built-in message in the server language (shown as placeholder).
                 $('StreamLimitMessageHeader').value = config.StreamLimitMessageHeader || '';
@@ -191,6 +202,7 @@
                 // Show right away the value that is really saved (1 for invalid input).
                 $('StreamLimitMaxExternalStreams').value = config.StreamLimitMaxExternalStreams;
                 config.StreamLimitExtraLocalNetworks = $('StreamLimitExtraLocalNetworks').value.trim();
+                config.StreamLimitProxyNetworks = $('StreamLimitProxyNetworks').value.trim();
                 config.StreamLimitNotifyViewer = $('StreamLimitNotifyViewer').checked;
                 config.StreamLimitMessageHeader = $('StreamLimitMessageHeader').value;
                 config.StreamLimitMessageText = $('StreamLimitMessageText').value;

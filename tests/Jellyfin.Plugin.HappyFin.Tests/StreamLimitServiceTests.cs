@@ -150,11 +150,24 @@ public class StreamLimitServiceTests
     {
         var (service, fake, _, _) = Build(
             ActiveConfig(limit: 1),
-            ("l1", Lan), ("l2", "10.0.0.5"), ("l3", "127.0.0.1"), ("l4", "172.17.0.2"), ("l5", "::1"));
+            ("l1", Lan), ("l2", "10.0.0.5"), ("l3", "192.168.50.9"), ("l4", "fd12::5"), ("l5", "::1"));
 
         await Eval(service);
 
         Assert.Empty(fake.SentSnapshot());
+    }
+
+    [Fact]
+    public async Task Behind_a_reverse_proxy_the_proxy_address_counts_as_external_by_default()
+    {
+        // Pangolin/Newt: Jellyfin only sees the tunnel/Docker address, not the viewer's IP.
+        var (service, fake, _, _) = Build(
+            ActiveConfig(limit: 1),
+            ("viewer1", "172.18.0.1"), ("viewer2", "100.89.0.2"), ("home", Lan));
+
+        await Eval(service);
+
+        Assert.Single(fake.SentSnapshot(), c => c.Kind == "playstate");
     }
 
     [Fact]
@@ -201,6 +214,7 @@ public class StreamLimitServiceTests
     {
         var config = ActiveConfig(limit: 1);
         config.StreamLimitExtraLocalNetworks = "100.64.0.0/10";
+        config.StreamLimitProxyNetworks = string.Empty;   // no proxy: Tailscale clients are really local
         var (service, fake, _, _) = Build(config, ("ts1", "100.101.102.103"), ("ts2", "100.64.0.9"), ("ext", External1));
 
         await Eval(service);

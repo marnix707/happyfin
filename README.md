@@ -57,8 +57,8 @@ Settings: **Dashboard → Plugins → HappyFin** (also in the sidebar under *Plu
 the **newest** external stream first gets a message in its own client and is then stopped. Older streams are left alone.
 
 **What counts as local:** `10.0.0.0/8`, `172.16.0.0/12` (including the Docker network), `192.168.0.0/16`, loopback,
-link-local and IPv6 ULA/loopback/link-local, plus whatever you add under *Extra networks* (for example Tailscale
-`100.64.0.0/10`, which is not RFC1918 and therefore counts as external unless you add it).
+link-local and IPv6 ULA, plus whatever you add under *Extra networks*. Addresses in *Reverse proxy / tunnel addresses*
+(see below) are the exception: they always count as **external**.
 
 ### Recommended roll-out (three steps)
 
@@ -72,12 +72,22 @@ This touches stopping streams, so the plugin starts **safe**:
 
 View the log: `docker logs -f jellyfin 2>&1 | grep -i happyfin`
 
-### Real client IP (important)
+### Behind a reverse proxy (Pangolin on a VPS): works by default
 
-The plugin can only judge the IP that **Jellyfin itself** sees. Behind a reverse proxy or tunnel that is the address of the
-proxy/tunnel, usually an RFC1918 address. Every external viewer then looks local and the limit does **nothing** (the safe
-way to fail, but it does not work). Fix: make the proxy send `X-Forwarded-For`, and add the proxy's address under
-**Dashboard → Networking → Known proxies**. The dry run exists to verify exactly this.
+With Pangolin the viewer connects to the VPS, and Newt carries the traffic through a WireGuard tunnel to your home server.
+Jellyfin then often sees only the **tunnel or Docker address** (for example `100.89.x.x` or the Docker gateway `172.x.x.x`),
+not the viewer's real IP, and that looks private/local. To keep the limit working out of the box, the setting
+*Reverse proxy / tunnel addresses* defaults to `100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8` (WireGuard/CGNAT, Docker
+bridge, loopback). Anything Jellyfin sees from those addresses counts as **external**. This wins over the local ranges.
+Real clients on your LAN (for example `192.168.x.x`) still count as local.
+
+- If real local clients also come from one of those ranges (for example Tailscale on `100.64.0.0/10`, or Docker apps on
+  `172.x` that really play media), remove that range from the list.
+- Too broad ranges (broader than /8, such as `0.0.0.0/0`) are rejected and logged, otherwise your LAN would count as external.
+- Even better, so every viewer has their real IP: let the proxy send `X-Forwarded-For` and add the proxy's address under
+  **Dashboard → Networking → Known proxies**. The proxy list is then only a safety net.
+- Not sure what Jellyfin sees? Leave **Dry run** on. The log shows every stream with the IP and whether it counts as
+  EXTERNAL or local; no stream is touched.
 
 ### Settings and built-in brakes
 
@@ -86,7 +96,8 @@ way to fail, but it does not work). Fix: make the proxy send `X-Forwarded-For`, 
 | Enable | off | a freshly installed plugin never stops streams right away |
 | Dry run | on | first see that local/external is detected correctly |
 | Max. external streams | 3 | minimum 1: a typo (0/negative) cannot block all external streams |
-| Extra local networks | empty | e.g. `100.64.0.0/10`; ranges broader than /8 (including `0.0.0.0/0`) are rejected and logged, otherwise everything would be "local" |
+| Reverse proxy / tunnel addresses | `100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8` | traffic from these counts as external (Pangolin/Newt, Docker); too broad ranges are rejected |
+| Extra local networks | empty | e.g. `10.8.0.0/24`; ranges broader than /8 (including `0.0.0.0/0`) are rejected and logged, otherwise everything would be "local" |
 | Send message | on | the viewer understands why the stream stops |
 | Message title/text | empty | empty = built-in text in the server language; `{limit}` becomes the limit |
 

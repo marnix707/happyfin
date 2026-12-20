@@ -41,6 +41,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public string StreamLimitExtraLocalNetworks { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Adressen van je reverse proxy of tunnel (Pangolin/Newt, WireGuard, Docker-bridge). Verkeer
+    /// dat Jellyfin vanaf deze adressen ziet, telt als EXTERN, ook al is het adres privé: achter een
+    /// proxy zonder "Known proxies" ziet Jellyfin alleen het proxy-adres, niet het echte IP.
+    /// Wint van "lokaal". Standaard: WireGuard/CGNAT (100.64.0.0/10), Docker-bridge
+    /// (172.16.0.0/12) en loopback. Leeg = geen proxy-adressen.
+    /// </summary>
+    public string StreamLimitProxyNetworks { get; set; } = "100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8";
+
     /// <summary>Of de kijker een melding krijgt vlak vóór de stream gestopt wordt.</summary>
     public bool StreamLimitNotifyViewer { get; set; } = true;
 

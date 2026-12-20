@@ -115,4 +115,46 @@ public class LocalNetworkClassifierTests
     [InlineData("garbage")]
     public void TryParseAddress_rejects_unknowns(string? raw) =>
         Assert.False(LocalNetworkClassifier.TryParseAddress(raw, out _));
+
+    [Theory]
+    [InlineData("172.18.0.1", true)]    // Docker gateway: the proxy/tunnel (Newt) arrives from here
+    [InlineData("127.0.0.1", true)]
+    [InlineData("10.20.30.40", false)]  // still local: not in the proxy list
+    [InlineData("192.168.1.5", false)]
+    public void Proxy_ranges_count_as_external_and_win_over_local(string ip, bool external)
+    {
+        var c = new LocalNetworkClassifier(null, "172.16.0.0/12, 127.0.0.0/8");
+        Assert.Equal(!external, c.IsLocal(IPAddress.Parse(ip)));
+    }
+
+    [Fact]
+    public void Proxy_range_wins_over_extra_local_range()
+    {
+        var c = new LocalNetworkClassifier("203.0.113.0/24", "203.0.113.7");
+        Assert.True(c.IsLocal(IPAddress.Parse("203.0.113.8")));
+        Assert.False(c.IsLocal(IPAddress.Parse("203.0.113.7")));
+    }
+
+    [Theory]
+    [InlineData("0.0.0.0/0")]   // would make everything external, including the LAN
+    [InlineData("10.0.0.0/7")]
+    [InlineData("nonsense")]
+    public void Too_broad_or_invalid_proxy_ranges_are_rejected_and_ignored(string entry)
+    {
+        var c = new LocalNetworkClassifier(null, entry);
+        Assert.Single(c.InvalidEntries);
+        Assert.True(c.IsLocal(IPAddress.Parse("192.168.1.5")));
+        Assert.True(c.IsLocal(IPAddress.Parse("10.1.1.1")));
+    }
+
+    [Fact]
+    public void Default_configuration_treats_proxy_addresses_as_external()
+    {
+        var cfg = new Jellyfin.Plugin.HappyFin.Configuration.PluginConfiguration();
+        var c = new LocalNetworkClassifier(cfg.StreamLimitExtraLocalNetworks, cfg.StreamLimitProxyNetworks);
+        Assert.Empty(c.InvalidEntries);
+        Assert.False(c.IsLocal(IPAddress.Parse("172.17.0.1")));
+        Assert.False(c.IsLocal(IPAddress.Parse("100.89.0.2")));
+        Assert.True(c.IsLocal(IPAddress.Parse("192.168.1.20")));
+    }
 }

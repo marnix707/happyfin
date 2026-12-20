@@ -373,19 +373,20 @@ public sealed class StreamLimitService : BackgroundService
 
     private LocalNetworkClassifier GetClassifier(PluginConfiguration config)
     {
-        var key = config.StreamLimitExtraLocalNetworks ?? string.Empty;
+        var proxies = config.StreamLimitProxyNetworks ?? string.Empty;
+        var key = (config.StreamLimitExtraLocalNetworks ?? string.Empty) + "\n#proxy#\n" + proxies;
 
         lock (_classifierLock)
         {
             if (_classifier is null || !string.Equals(_classifierKey, key, StringComparison.Ordinal))
             {
-                _classifier = new LocalNetworkClassifier(key);
+                _classifier = new LocalNetworkClassifier(config.StreamLimitExtraLocalNetworks, proxies);
                 _classifierKey = key;
 
                 foreach (var entry in _classifier.InvalidEntries)
                 {
                     _logger.LogWarning(
-                        "Stream limit: invalid or too broad network in 'Extra local networks' ignored: '{Entry}'.",
+                        "Stream limit: invalid or too broad network in 'Extra local networks' / 'Reverse proxy addresses' ignored: '{Entry}'.",
                         entry);
                 }
             }

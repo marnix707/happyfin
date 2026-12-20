@@ -39,10 +39,18 @@ public sealed class LocalNetworkClassifier
 
     private readonly List<CidrRange> _ranges = [];
 
+    // Adressen van een reverse proxy/tunnel (bv. Pangolin/Newt). Verkeer dat via die adressen
+    // binnenkomt komt van buiten, ook al lijkt het adres privé. Wint altijd van "lokaal".
+    private readonly List<CidrRange> _proxyRanges = [];
+
     /// <param name="extraNetworks">
     /// Door komma, puntkomma, spatie of nieuwe regel gescheiden CIDR's of losse IP's; mag leeg zijn.
     /// </param>
-    public LocalNetworkClassifier(string? extraNetworks)
+    /// <param name="proxyNetworks">
+    /// Zelfde formaat. Adressen hierin gelden als EXTERN (reverse proxy/tunnel), ook als ze in een
+    /// lokaal netwerk vallen. Dezelfde ondergrens voor de breedte als bij extra netwerken.
+    /// </param>
+    public LocalNetworkClassifier(string? extraNetworks, string? proxyNetworks = null)
     {
         foreach (var range in BuiltInRanges)
         {
@@ -52,22 +60,27 @@ public sealed class LocalNetworkClassifier
         }
 
         var invalid = new List<string>();
-        var tokens = (extraNetworks ?? string.Empty)
+        ParseList(extraNetworks, _ranges, invalid);
+        ParseList(proxyNetworks, _proxyRanges, invalid);
+        InvalidEntries = invalid;
+    }
+
+    private static void ParseList(string? list, List<CidrRange> target, List<string> invalid)
+    {
+        var tokens = (list ?? string.Empty)
             .Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 
         foreach (var token in tokens)
         {
             if (TryParseCidr(token, enforceMinimumPrefix: true, out var cidr))
             {
-                _ranges.Add(cidr);
+                target.Add(cidr);
             }
             else
             {
                 invalid.Add(token);
             }
         }
-
-        InvalidEntries = invalid;
     }
 
     /// <summary>Entries uit "extra netwerken" die niet geldig waren en genegeerd zijn.</summary>
@@ -85,6 +98,16 @@ public sealed class LocalNetworkClassifier
         }
 
         var bytes = address.GetAddressBytes();
+
+        // Een reverse proxy/tunnel wint: alles wat daarlangs komt, komt van buiten.
+        foreach (var range in _proxyRanges)
+        {
+            if (range.Contains(bytes))
+            {
+                return false;
+            }
+        }
+
         foreach (var range in _ranges)
         {
             if (range.Contains(bytes))
