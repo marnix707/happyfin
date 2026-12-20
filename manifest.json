@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "26d9cb8d-d7a1-4fdf-9d61-719c87574950",
+    "name": "HappyFin",
+    "description": "One plugin with one settings page where every feature has its own section. Feature 1: a server-wide maximum of simultaneous external streams. English and Dutch.",
+    "overview": "Home features for your own Jellyfin server in one plugin.",
+    "owner": "marnix707",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.1.0.0",
+        "changelog": "First version with the stream limit; English and Dutch UI.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.0.0/HappyFin_0.1.0.0.zip",
+        "checksum": "cc1a9d9807939ae63c98bf9d522d7a27",
+        "timestamp": "2026-12-20T23:22:44Z"
+      }
+    ]
+  }
+]
