@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.0",
+        "changelog": "Automatic releases on push to main; small version steps (last number only)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.0/HappyFin_0.1.1.0.zip",
+        "checksum": "549558e615c1e939821fa01c44bc3a36",
+        "timestamp": "2026-12-20T23:47:48Z"
+      },
+      {
         "version": "0.1.0.0",
         "changelog": "First version with the stream limit; English and Dutch UI.",
         "targetAbi": "12.4.0.0",
