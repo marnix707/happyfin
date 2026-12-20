@@ -1,18 +1,31 @@
 name: Release
 
-# Runs when a tag like v0.1.0.0 is pushed, or manually (Actions tab -> Release -> Run workflow;
-# then the tag v<csproj version> is created on main). Builds, tests, creates a GitHub release with
-# the zip and adds the new version to manifest.json (where Jellyfin gets updates from).
+# Automatic release: every push to main that changes the plugin itself (code, resources, build.yaml) builds, tests and
+# publishes a new version, and adds it to manifest.json (where Jellyfin gets updates from). Docs, tests, scripts and
+# workflow changes do not release. Put "[skip release]" in a commit message to skip a release anyway.
+# Can also be started by hand: Actions tab -> Release -> Run workflow.
+#
+# The version is worked out by scripts/next-version.py: the base version in the csproj counts up in the LAST number
+# (0.1.1.0 -> 0.1.1.1 -> ...); to make a bigger step, raise the base version in the csproj and build.yaml.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths:
+      - 'Jellyfin.Plugin.HappyFin/**'
+      - 'build.yaml'
   workflow_dispatch:
 
 permissions:
   contents: write   # needed for the release and the manifest commit; only in this workflow
 
+# One release at a time, so two quick pushes cannot pick the same version or overwrite each other's manifest.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
+    if: ${{ github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip release]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,14 +34,18 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Tag must equal the plugin version
+      - name: Work out the next version
         run: |
-          v="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Jellyfin.Plugin.HappyFin/Jellyfin.Plugin.HappyFin.csproj | head -n1)"
-          b="$(sed -n 's/^version: "\(.*\)".*/\1/p' build.yaml)"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then tag="${GITHUB_REF_NAME}"; else tag="v${v}"; fi
-          [ "$tag" = "v${v}" ] && [ "$v" = "$b" ] || { echo "Tag $tag / csproj $v / build.yaml $b do not match" >&2; exit 1; }
-          echo "TAG=$tag" >> "$GITHUB_ENV"
+          # manifest.json on main is the truth about what has been released
+          git fetch origin main
+          git show origin/main:manifest.json > manifest.json 2>/dev/null || rm -f manifest.json
+          v="$(python3 scripts/next-version.py --apply)"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "TAG=v$v" >> "$GITHUB_ENV"
+          echo "Releasing $v"
+          git checkout -- manifest.json 2>/dev/null || true
 
+      - run: python3 scripts/test_next_version.py
       - run: scripts/check-private.sh
       - run: dotnet test -c Release
       - run: scripts/package.sh
@@ -36,15 +53,29 @@ jobs:
       - name: GitHub release with the zip
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${TAG}" --target "${GITHUB_SHA}" artifacts/HappyFin_*.zip artifacts/SHA256SUMS --title "${TAG}" --notes "See manifest.json for the changelog."
+        run: |
+          # The version comes from manifest.json, so a release with this tag that is not in the manifest is the
+          # leftover of an earlier run that failed half way: replace it.
+          gh release delete "${TAG}" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "${TAG}" --target "${GITHUB_SHA}" artifacts/HappyFin_*.zip artifacts/SHA256SUMS \
+            --title "${TAG}" --notes "See manifest.json for the changelog."
 
       - name: Update manifest.json
+        env:
+          # first line of the commit message becomes the changelog of this version (empty for a manual run)
+          CHANGELOG: ${{ github.event.head_commit.message }}
         run: |
           git fetch origin main
-          git checkout -B main origin/main
+          git show origin/main:manifest.json > /tmp/manifest.json 2>/dev/null || echo '[]' > /tmp/manifest.json
+          cp build.yaml /tmp/build.yaml        # keeps the patched version for the script
+          git checkout -f -B main origin/main
+          cp /tmp/manifest.json manifest.json
+          cp /tmp/build.yaml build.yaml
           python3 scripts/update-manifest.py artifacts/HappyFin_*.zip "${GITHUB_REPOSITORY}" "${TAG}"
+          git checkout -- build.yaml           # the repository keeps its base version
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest.json
           git commit -m "manifest: ${TAG}"
-          git push origin main
+          for i in 1 2 3; do git push origin main && exit 0; git pull --rebase origin main; done
+          exit 1

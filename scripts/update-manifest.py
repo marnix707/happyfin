@@ -16,9 +16,12 @@ for line in open("build.yaml", encoding="utf-8"):
 
 version = meta["version"]
 md5 = hashlib.md5(open(zip_path, "rb").read()).hexdigest()
+# CHANGELOG (environment, set by the release workflow) = the commit message; its first line is the changelog.
+env_changelog = (os.environ.get("CHANGELOG") or "").strip().splitlines()
+changelog = (env_changelog[0].strip()[:300] if env_changelog else "") or meta.get("changelog", "").strip() or f"Release {tag}"
 entry = {
     "version": version,
-    "changelog": meta.get("changelog", "").strip() or f"Release {tag}",
+    "changelog": changelog,
     "targetAbi": meta["targetAbi"],
     "sourceUrl": f"https://github.com/{repo}/releases/download/{tag}/{os.path.basename(zip_path)}",
     "checksum": md5,

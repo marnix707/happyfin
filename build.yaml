@@ -2,7 +2,7 @@
 # Plugin metadata, used to generate manifest.json (scripts/update-manifest.py).
 name: "HappyFin"
 guid: "26d9cb8d-d7a1-4fdf-9d61-719c87574950"   # DO NOT CHANGE
-version: "0.2.0.0"                              # keep equal to <Version> in the csproj
+version: "0.1.1.0"                              # keep equal to <Version> in the csproj
 # LET OP: aanpassen aan 12.4
 targetAbi: "12.4.0.0"
 # LET OP: aanpassen aan 12.4

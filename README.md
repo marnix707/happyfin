@@ -38,13 +38,13 @@ The plugin folder on the host is `<Program data path>/plugins/HappyFin_<version>
 plugin folders (for example `TMDb_...`) should already be in there.
 
 ```bash
-mkdir -p <data path>/plugins/HappyFin_0.2.0.0
-cp Jellyfin.Plugin.HappyFin.dll <data path>/plugins/HappyFin_0.2.0.0/
-chown -R --reference=<data path>/plugins <data path>/plugins/HappyFin_0.2.0.0   # same owner as the rest (matters with Docker/LXC)
+mkdir -p <data path>/plugins/HappyFin_<version>
+cp Jellyfin.Plugin.HappyFin.dll <data path>/plugins/HappyFin_<version>/
+chown -R --reference=<data path>/plugins <data path>/plugins/HappyFin_<version>   # same owner as the rest (matters with Docker/LXC)
 docker compose restart jellyfin
 ```
 
-Check: `docker logs jellyfin 2>&1 | grep -i happyfin` should show `Loaded plugin: "HappyFin" "0.2.0.0"` and
+Check: `docker logs jellyfin 2>&1 | grep -i happyfin` should show `Loaded plugin: "HappyFin" "<version>"` and
 `Stream limit service started`. If the first line is missing, the DLL is in the wrong folder or the Jellyfin/.NET version
 is not 12.4. A new version means a new folder; delete the old one. Settings survive because they are tied to the GUID.
 
@@ -160,15 +160,20 @@ scripts/package.sh          # creates artifacts/Jellyfin.Plugin.HappyFin.dll + z
 
 CI (`.github/workflows/build.yml`, ubuntu-latest) runs the same steps on every push and uploads the result as an artifact.
 
-## Releasing
+## Releasing (automatic)
 
-Raise the version (`<Version>`, `<AssemblyVersion>`, `<FileVersion>` in the csproj and `version` in `build.yaml`), commit, and push a tag:
+Every push to `main` that changes the plugin itself (`Jellyfin.Plugin.HappyFin/**` or `build.yaml`) is released by
+`.github/workflows/release.yml`: it builds, tests, runs the privacy check, creates a GitHub release with the zip and adds the
+version (with MD5 checksum and the first line of the commit message as changelog) to `manifest.json`. Docs, tests, scripts
+and workflow changes do not release; add `[skip release]` to a commit message to skip a release anyway.
 
-```bash
-git tag v0.2.0.0 && git push origin v0.2.0.0
-```
+**Version numbers stay small.** The base version in the csproj (`<Version>`, `<AssemblyVersion>`, `<FileVersion>`) and in
+`build.yaml` is the line you are on, for example `0.1.1.0`. Releases count up in the last number only
+(`0.1.1.0`, `0.1.1.1`, `0.1.1.2`, ...), worked out by `scripts/next-version.py` from `manifest.json`; the repository itself keeps
+the base version. For a bigger step, raise the base version (for example to `0.2.0.0`) in the csproj and `build.yaml` in the same commit.
 
-`release.yml` builds, tests, creates a GitHub release with the zip and adds the version (with MD5 checksum) to `manifest.json`.
+Jellyfin installs a new version through its scheduled task *Update plugins* (daily) or by hand under *Plugins → Catalogue*,
+and then asks for a restart. No tag has to be pushed; to release without a code change use **Actions → Release → Run workflow**.
 
 ## Project layout
 
@@ -225,8 +230,6 @@ Everything here, including the whole git history, is public. Therefore:
 - The plugin sends nothing to the outside world and contains no keys; settings live only on your own server. The one file it
   touches outside its own folder is the web client's `index.html` (one marked script tag, only while the welcome message is on).
 - **CI permissions:** `build.yml` is read-only and uses no secrets (also for pull requests from forks). Only `release.yml`
-  can write, and only on tags you push. In GitHub *Settings → Actions*, require approval for workflows from forks and protect `v*` tags.
+  can write, and only runs on pushes to `main` (which only you can make) or when you start it by hand. In GitHub *Settings → Actions*, require approval for workflows from forks.
 - All NuGet packages are pinned to an exact version.
 
-
-No way to push tags? In GitHub open **Actions → Release → Run workflow**: it creates the tag `v<version>` itself from the csproj version.
