@@ -54,7 +54,7 @@ als download bij de run onder *Artifacts*.
 Eenmalig in Jellyfin: **Dashboard → Plugins → Repositories → +** en voeg toe:
 
 ```
-https://raw.githubusercontent.com/<eigenaar>/<repo>/main/manifest.json
+[https://raw.githubusercontent.com/<eigenaar>/<repo>/main/manifest.json](https://raw.githubusercontent.com/marnix707/happyfin/main/manifest.json)
 ```
 
 Daarna staat NepHub onder *Catalogus* en toont Jellyfin nieuwe versies als update. Herstart Jellyfin na installeren/updaten.
