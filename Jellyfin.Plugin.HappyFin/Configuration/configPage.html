@@ -7,110 +7,215 @@
 <body>
 <div id="HappyFinConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
      data-require="emby-input,emby-button,emby-select,emby-checkbox">
+<style>
+    #HappyFinConfigPage .content-primary { max-width: 1100px; }
+    #HappyFinConfigPage { --hf-accent: var(--jt-accent, var(--theme-primary-color, #00a4dc));
+        --hf-line: rgba(128,128,128,.28); --hf-surface: rgba(128,128,128,.09); }
+    #HappyFinConfigPage .hf-head { display: flex; align-items: center; gap: .8em; flex-wrap: wrap; margin: 0 0 1.2em; }
+    #HappyFinConfigPage .hf-head h2 { margin: 0; font-size: 1.9em; }
+    #HappyFinConfigPage .hf-badge { font-size: .8em; font-weight: 600; padding: .15em .7em; border-radius: 999px;
+        border: 1px solid var(--hf-accent); color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-tagline { flex-basis: 100%; opacity: .75; margin: 0; }
+    #HappyFinConfigPage .hf-layout { display: flex; gap: 1.6em; align-items: flex-start; }
+    #HappyFinConfigPage .hf-nav { flex: 0 0 13.5em; position: sticky; top: 5.5em; display: flex; flex-direction: column; gap: .3em; }
+    #HappyFinConfigPage .hf-nav button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: .7em;
+        padding: .7em .9em; border-radius: 10px; cursor: pointer; border-left: 3px solid transparent; }
+    #HappyFinConfigPage .hf-nav button:hover, #HappyFinConfigPage .hf-nav button:focus-visible { background: var(--hf-surface); }
+    #HappyFinConfigPage .hf-nav button.active { background: var(--hf-surface); border-left-color: var(--hf-accent); font-weight: 600; }
+    #HappyFinConfigPage .hf-nav .material-icons { font-size: 1.3em; color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-main { flex: 1; min-width: 0; }
+    #HappyFinConfigPage [data-panel][hidden] { display: none; }
+    #HappyFinConfigPage .hf-card { border: 1px solid var(--hf-line); border-radius: 14px; background: var(--hf-surface);
+        margin: 0 0 1.3em; overflow: hidden; }
+    #HappyFinConfigPage .hf-card-head { display: flex; gap: 1em; align-items: flex-start; padding: 1.1em 1.3em; }
+    #HappyFinConfigPage .hf-card-head .material-icons { font-size: 2em; color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-card-head h3 { margin: 0 0 .25em; }
+    #HappyFinConfigPage .hf-card-head p { margin: 0; opacity: .8; }
+    #HappyFinConfigPage .hf-card-head .hf-grow { flex: 1; min-width: 0; }
+    #HappyFinConfigPage .hf-group { padding: 1em 1.3em 1.2em; border-top: 1px solid var(--hf-line); }
+    #HappyFinConfigPage .hf-group h4 { margin: 0 0 .9em; font-size: .78em; letter-spacing: .09em; text-transform: uppercase; color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-group .inputContainer, #HappyFinConfigPage .hf-group .selectContainer,
+    #HappyFinConfigPage .hf-group .checkboxContainer { margin-bottom: 1.1em; }
+    #HappyFinConfigPage .hf-group > :last-child { margin-bottom: 0; }
+    #HappyFinConfigPage .hf-pill { display: inline-block; white-space: nowrap; font-size: .8em; font-weight: 700; padding: .25em .85em;
+        border-radius: 999px; background: rgba(128,128,128,.25); }
+    #HappyFinConfigPage .hf-pill.on { background: rgba(34,197,94,.22); color: #22c55e; }
+    #HappyFinConfigPage .hf-pill.dry { background: rgba(245,158,11,.22); color: #f59e0b; }
+    #HappyFinConfigPage .hf-callout { border-left: 4px solid var(--hf-accent); background: rgba(128,128,128,.1);
+        border-radius: 6px; padding: .8em 1em; margin: 0 0 1em; }
+    #HappyFinConfigPage .hf-callout.hf-mode { font-weight: 600; }
+    #HappyFinConfigPage .hf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(16em, 1fr)); gap: 1em; }
+    #HappyFinConfigPage .hf-tile { all: unset; box-sizing: border-box; cursor: pointer; border: 1px solid var(--hf-line);
+        border-radius: 14px; background: var(--hf-surface); padding: 1.1em 1.2em; display: flex; flex-direction: column; gap: .6em; }
+    #HappyFinConfigPage .hf-tile:hover, #HappyFinConfigPage .hf-tile:focus-visible { border-color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-tile .top { display: flex; align-items: center; gap: .6em; justify-content: space-between; }
+    #HappyFinConfigPage .hf-tile .name { display: flex; align-items: center; gap: .5em; font-weight: 700; font-size: 1.1em; }
+    #HappyFinConfigPage .hf-tile .material-icons { color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-tile .desc { opacity: .8; }
+    #HappyFinConfigPage .hf-tile.soon { border-style: dashed; cursor: default; opacity: .65; }
+    #HappyFinConfigPage .hf-toolbar { margin: .3em 0 .6em; display: flex; flex-wrap: wrap; gap: .3em; align-items: center; }
+    #HappyFinConfigPage .hf-actions { display: flex; flex-wrap: wrap; gap: .6em; }
+    #HappyFinConfigPage .hf-savebar { position: sticky; bottom: 1em; display: flex; justify-content: flex-end; margin-top: 1.2em; z-index: 5; pointer-events: none; }
+    #HappyFinConfigPage .hf-savebar button { pointer-events: auto; min-width: 12em; border-radius: 999px; padding: .9em 2em;
+        background: var(--hf-accent); color: #fff; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+    @media (max-width: 860px) {
+        #HappyFinConfigPage .hf-layout { flex-direction: column; gap: 1em; }
+        #HappyFinConfigPage .hf-nav { position: static; flex: none; width: 100%; flex-direction: row; overflow-x: auto; }
+        #HappyFinConfigPage .hf-nav button { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
+        #HappyFinConfigPage .hf-nav button.active { border-bottom-color: var(--hf-accent); }
+    }
+</style>
     <div data-role="content">
         <div class="content-primary">
-            <h2 class="sectionTitle">HappyFin</h2>
+            <div class="hf-head">
+                <h2 class="sectionTitle">HappyFin</h2>
+                <span id="HappyFinVersion" class="hf-badge" hidden></span>
+                <p class="hf-tagline" data-i18n="tagline"></p>
+            </div>
 
             <form id="HappyFinConfigForm">
+              <div class="hf-layout">
+                <nav class="hf-nav" aria-label="HappyFin">
+                    <button type="button" data-tab="overview" class="active"><span class="material-icons" aria-hidden="true">dashboard</span><span data-i18n="nav.overview"></span></button>
+                    <button type="button" data-tab="streamlimit"><span class="material-icons" aria-hidden="true">speed</span><span data-i18n="sl.title"></span></button>
+                    <button type="button" data-tab="welcome"><span class="material-icons" aria-hidden="true">waving_hand</span><span data-i18n="wm.title"></span></button>
+                </nav>
+
+                <div class="hf-main">
+
+                <!-- ============================================================
+                     Overview: one tile per feature with its status. Add a tile per new feature.
+                     ============================================================ -->
+                <section data-panel="overview">
+                    <div class="hf-tiles">
+                        <button type="button" class="hf-tile" data-goto="streamlimit">
+                            <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">speed</span><span data-i18n="sl.title"></span></span><span id="OvStreamLimit" class="hf-pill"></span></span>
+                            <span class="desc" data-i18n="ov.sl"></span>
+                        </button>
+                        <button type="button" class="hf-tile" data-goto="welcome">
+                            <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">waving_hand</span><span data-i18n="wm.title"></span></span><span id="OvWelcome" class="hf-pill"></span></span>
+                            <span class="desc" data-i18n="ov.wm"></span>
+                        </button>
+                        <div class="hf-tile soon">
+                            <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">add_circle_outline</span><span data-i18n="ov.soon.title"></span></span></span>
+                            <span class="desc" data-i18n="ov.soon"></span>
+                        </div>
+                    </div>
+                    <div class="hf-callout" style="margin-top: 1.3em;" data-i18n="ov.hint"></div>
+                </section>
 
                 <!-- ============================================================
                      Feature 1: Stream limit
-                     Every feature gets its own <fieldset>. Add the next feature as a separate block,
-                     give its fields the same prefix as in PluginConfiguration.cs (e.g. "WelcomeMessage...")
-                     and add its texts to the dictionary in the script below (en + nl).
+                     Every feature gets its own panel with a card (+ a nav button and an overview tile). Give its
+                     fields the same prefix as in PluginConfiguration.cs and add its texts to STRINGS below (en + nl).
                      Texts: data-i18n (HTML), data-i18n-placeholder (placeholder).
                      ============================================================ -->
-                <fieldset id="section-streamlimit" class="verticalSection-extrabottompadding">
-                    <legend><h3 data-i18n="sl.title"></h3></legend>
-
-                    <div class="fieldDescription" data-i18n="sl.intro"></div>
-                    <br>
-
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="StreamLimitEnabled" type="checkbox" is="emby-checkbox" />
-                            <span data-i18n="sl.enabled"></span>
-                        </label>
-                        <div class="fieldDescription checkboxFieldDescription" data-i18n="sl.enabled.help"></div>
+                <section data-panel="streamlimit" id="section-streamlimit" hidden>
+                  <div class="hf-card">
+                    <div class="hf-card-head">
+                        <span class="material-icons" aria-hidden="true">speed</span>
+                        <div class="hf-grow"><h3 data-i18n="sl.title"></h3><p data-i18n="sl.intro"></p></div>
+                        <span id="StreamLimitPill" class="hf-pill"></span>
                     </div>
 
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="StreamLimitDryRun" type="checkbox" is="emby-checkbox" />
-                            <span data-i18n="sl.dryrun"></span>
-                        </label>
-                        <div class="fieldDescription checkboxFieldDescription" data-i18n="sl.dryrun.help"></div>
+                    <div class="hf-group">
+                        <h4 data-i18n="grp.switch"></h4>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="StreamLimitEnabled" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="sl.enabled"></span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription" data-i18n="sl.enabled.help"></div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="StreamLimitDryRun" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="sl.dryrun"></span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription" data-i18n="sl.dryrun.help"></div>
+                        </div>
+                        <div id="StreamLimitModeHint" class="hf-callout hf-mode"></div>
                     </div>
 
-                    <div id="StreamLimitModeHint" class="fieldDescription" style="margin: 0.5em 0 1em; font-weight: bold;"></div>
-
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="StreamLimitMaxExternalStreams" data-i18n="sl.max"></label>
-                        <input id="StreamLimitMaxExternalStreams" type="number" is="emby-input" min="1" max="100" step="1" required />
-                        <div class="fieldDescription" data-i18n="sl.max.help"></div>
+                    <div class="hf-group">
+                        <h4 data-i18n="grp.limit"></h4>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="StreamLimitMaxExternalStreams" data-i18n="sl.max"></label>
+                            <input id="StreamLimitMaxExternalStreams" type="number" is="emby-input" min="1" max="100" step="1" required />
+                            <div class="fieldDescription" data-i18n="sl.max.help"></div>
+                        </div>
                     </div>
 
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="StreamLimitProxyNetworks" data-i18n="sl.pxy"></label>
-                        <input id="StreamLimitProxyNetworks" type="text" is="emby-input" placeholder="100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8" />
-                        <div class="fieldDescription" data-i18n="sl.pxy.help"></div>
+                    <div class="hf-group">
+                        <h4 data-i18n="grp.networks"></h4>
+                        <div class="hf-callout" data-i18n="sl.proxy"></div>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="StreamLimitProxyNetworks" data-i18n="sl.pxy"></label>
+                            <input id="StreamLimitProxyNetworks" type="text" is="emby-input" placeholder="100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8" />
+                            <div class="fieldDescription" data-i18n="sl.pxy.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="StreamLimitExtraLocalNetworks" data-i18n="sl.extra"></label>
+                            <input id="StreamLimitExtraLocalNetworks" type="text" is="emby-input" placeholder="10.8.0.0/24, 192.0.2.7" />
+                            <div class="fieldDescription" data-i18n="sl.extra.help"></div>
+                        </div>
                     </div>
 
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="StreamLimitExtraLocalNetworks" data-i18n="sl.extra"></label>
-                        <input id="StreamLimitExtraLocalNetworks" type="text" is="emby-input" placeholder="10.8.0.0/24, 192.0.2.7" />
-                        <div class="fieldDescription" data-i18n="sl.extra.help"></div>
+                    <div class="hf-group">
+                        <h4 data-i18n="grp.message"></h4>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="StreamLimitNotifyViewer" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="sl.notify"></span>
+                            </label>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="StreamLimitMessageHeader" data-i18n="sl.header"></label>
+                            <input id="StreamLimitMessageHeader" type="text" is="emby-input" maxlength="100" />
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="StreamLimitMessageText" data-i18n="sl.text"></label>
+                            <input id="StreamLimitMessageText" type="text" is="emby-input" maxlength="300" />
+                            <div class="fieldDescription" data-i18n="sl.text.help"></div>
+                        </div>
                     </div>
-
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="StreamLimitNotifyViewer" type="checkbox" is="emby-checkbox" />
-                            <span data-i18n="sl.notify"></span>
-                        </label>
-                    </div>
-
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="StreamLimitMessageHeader" data-i18n="sl.header"></label>
-                        <input id="StreamLimitMessageHeader" type="text" is="emby-input" maxlength="100" />
-                    </div>
-
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="StreamLimitMessageText" data-i18n="sl.text"></label>
-                        <input id="StreamLimitMessageText" type="text" is="emby-input" maxlength="300" />
-                        <div class="fieldDescription" data-i18n="sl.text.help"></div>
-                    </div>
-
-                    <div class="fieldDescription" style="margin-top: 1em;" data-i18n="sl.proxy"></div>
-                </fieldset>
+                  </div>
+                </section>
 
                 <!-- ============================================================
                      Feature 2: Welcome message (fields start with "Welcome")
                      ============================================================ -->
-                <fieldset id="section-welcome" class="verticalSection-extrabottompadding">
-                    <legend><h3 data-i18n="wm.title"></h3></legend>
-
-                    <div class="fieldDescription" data-i18n="wm.intro"></div>
-                    <br>
-
-                    <div class="selectContainer">
-                        <label class="selectLabel" for="WelcomeVisibility" data-i18n="wm.vis"></label>
-                        <select id="WelcomeVisibility" is="emby-select" class="emby-select-withcolor emby-select">
-                            <option value="off" data-i18n="wm.vis.off"></option>
-                            <option value="new" data-i18n="wm.vis.new"></option>
-                            <option value="everyone" data-i18n="wm.vis.everyone"></option>
-                            <option value="always" data-i18n="wm.vis.always"></option>
-                        </select>
-                        <div id="WelcomeVisibilityHelp" class="fieldDescription"></div>
+                <section data-panel="welcome" id="section-welcome" hidden>
+                  <div class="hf-card">
+                    <div class="hf-card-head">
+                        <span class="material-icons" aria-hidden="true">waving_hand</span>
+                        <div class="hf-grow"><h3 data-i18n="wm.title"></h3><p data-i18n="wm.intro"></p></div>
+                        <span id="WelcomePill" class="hf-pill"></span>
                     </div>
 
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="WelcomeTitle" data-i18n="wm.header"></label>
-                        <input id="WelcomeTitle" type="text" is="emby-input" maxlength="100" />
+                    <div class="hf-group">
+                        <h4 data-i18n="grp.visibility"></h4>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="WelcomeVisibility" data-i18n="wm.vis"></label>
+                            <select id="WelcomeVisibility" is="emby-select" class="emby-select-withcolor emby-select">
+                                <option value="off" data-i18n="wm.vis.off"></option>
+                                <option value="new" data-i18n="wm.vis.new"></option>
+                                <option value="everyone" data-i18n="wm.vis.everyone"></option>
+                                <option value="always" data-i18n="wm.vis.always"></option>
+                            </select>
+                            <div id="WelcomeVisibilityHelp" class="fieldDescription"></div>
+                        </div>
                     </div>
 
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="WelcomeText" data-i18n="wm.text"></label>
-                        <div id="WelcomeToolbar" style="margin: 0.3em 0 0.5em;">
+                    <div class="hf-group">
+                        <h4 data-i18n="grp.content"></h4>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="WelcomeTitle" data-i18n="wm.header"></label>
+                            <input id="WelcomeTitle" type="text" is="emby-input" maxlength="100" />
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="WelcomeText" data-i18n="wm.text"></label>
+                            <div id="WelcomeToolbar" class="hf-toolbar">
                             <button type="button" is="emby-button" class="raised emby-button" data-fmt="bold" title="Bold / Vet"><span><strong>B</strong></span></button>
                             <button type="button" is="emby-button" class="raised emby-button" data-fmt="italic" title="Italic / Cursief"><span><em>I</em></span></button>
                             <button type="button" is="emby-button" class="raised emby-button" data-fmt="h1" title="Title / Titel"><span>H1</span></button>
@@ -119,7 +224,7 @@
                             <button type="button" is="emby-button" class="raised emby-button" data-fmt="number" title="Numbered / Genummerd"><span>1.</span></button>
                             <button type="button" is="emby-button" class="raised emby-button" data-fmt="quote" title="Quote / Citaat"><span>&ldquo;</span></button>
                             <button type="button" is="emby-button" class="raised emby-button" data-fmt="rule" title="Divider / Lijn"><span>&mdash;</span></button>
-                            <select id="WelcomeColor" style="margin-left: 0.5em; padding: 0.55em;" title="Colour / Kleur">
+                            <select id="WelcomeColor" style="padding: 0.55em;" title="Colour / Kleur">
                                 <option value="" data-i18n="wm.color"></option>
                                 <option value="accent">accent</option><option value="cyan">cyan</option><option value="green">green</option>
                                 <option value="yellow">yellow</option><option value="orange">orange</option><option value="red">red</option>
@@ -127,41 +232,49 @@
                                 <option value="grey">grey</option><option value="white">white</option>
                             </select>
                         </div>
-                        <textarea id="WelcomeText" is="emby-textarea" class="emby-textarea" rows="10" maxlength="3000"
+                            <textarea id="WelcomeText" is="emby-textarea" class="emby-textarea" rows="10" maxlength="3000"
                                   style="width: 100%;"></textarea>
-                        <div class="fieldDescription" data-i18n="wm.text.help"></div>
+                            <div class="fieldDescription" data-i18n="wm.text.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="WelcomeButton" data-i18n="wm.button"></label>
+                            <input id="WelcomeButton" type="text" is="emby-input" maxlength="40" />
+                        </div>
+                        <div class="hf-actions">
+                            <button id="WelcomePreview" is="emby-button" type="button" class="raised emby-button">
+                                <span class="material-icons" aria-hidden="true" style="margin-right:.3em">visibility</span><span data-i18n="wm.preview"></span>
+                            </button>
+                            <button id="WelcomeAgain" is="emby-button" type="button" class="raised emby-button">
+                                <span class="material-icons" aria-hidden="true" style="margin-right:.3em">replay</span><span data-i18n="wm.again"></span>
+                            </button>
+                        </div>
+                        <div id="WelcomeAgainHint" class="fieldDescription" style="margin-top: 0.6em;"></div>
                     </div>
 
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="WelcomeButton" data-i18n="wm.button"></label>
-                        <input id="WelcomeButton" type="text" is="emby-input" maxlength="40" />
+                    <div class="hf-group">
+                        <h4 data-i18n="grp.native"></h4>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="WelcomeNativeClients" data-i18n="wm.native"></label>
+                            <input id="WelcomeNativeClients" type="text" is="emby-input" placeholder="Streamyfin" maxlength="200" />
+                            <div class="fieldDescription" data-i18n="wm.native.help"></div>
+                        </div>
                     </div>
 
-                    <div class="inputContainer">
-                        <label class="inputLabeled inputLabel" for="WelcomeNativeClients" data-i18n="wm.native"></label>
-                        <input id="WelcomeNativeClients" type="text" is="emby-input" placeholder="Streamyfin" maxlength="200" />
-                        <div class="fieldDescription" data-i18n="wm.native.help"></div>
+                    <div class="hf-group">
+                        <div class="fieldDescription" data-i18n="wm.notes"></div>
                     </div>
+                  </div>
+                </section>
 
-                    <div>
-                        <button id="WelcomePreview" is="emby-button" type="button" class="raised emby-button">
-                            <span data-i18n="wm.preview"></span>
-                        </button>
-                        <button id="WelcomeAgain" is="emby-button" type="button" class="raised emby-button">
-                            <span data-i18n="wm.again"></span>
-                        </button>
-                    </div>
-                    <div id="WelcomeAgainHint" class="fieldDescription" style="margin-top: 0.5em;"></div>
-                    <div class="fieldDescription" style="margin-top: 1em;" data-i18n="wm.notes"></div>
-                </fieldset>
+                <!-- Next features go here as their own <section data-panel="..."> (plus a nav button and an overview tile). -->
 
-                <!-- Next features go here as their own <fieldset>. -->
-
-                <div>
-                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
-                        <span data-i18n="save"></span>
+                <div class="hf-savebar">
+                    <button is="emby-button" type="submit" class="raised button-submit emby-button">
+                        <span class="material-icons" aria-hidden="true" style="margin-right:.4em">save</span><span data-i18n="save"></span>
                     </button>
                 </div>
+                </div>
+              </div>
             </form>
         </div>
     </div>
@@ -181,7 +294,27 @@
             // Values are our own constants (they may contain markup); never put user input in here.
             var STRINGS = {
                 en: {
-                    'save': 'Save',
+                    'save': 'Save settings',
+                    'tagline': 'Small home features for your Jellyfin server, in one place. Pick a feature on the left.',
+                    'nav.overview': 'Overview',
+                    'ov.sl': 'Limit how many people can watch from outside your network at the same time.',
+                    'ov.wm': 'Greet users with a styled welcome screen (web, TV) or a pop-up (Streamyfin).',
+                    'ov.soon.title': 'More to come',
+                    'ov.soon': 'User statistics and invite codes are planned.',
+                    'ov.hint': 'Changes are only applied when you press <strong>Save settings</strong> (bottom right). The Overview shows the saved state of each feature as it is in the form.',
+                    'grp.switch': 'On / off',
+                    'grp.limit': 'Limit',
+                    'grp.networks': 'Networks',
+                    'grp.message': 'Message to the viewer',
+                    'grp.visibility': 'When',
+                    'grp.content': 'Content',
+                    'grp.native': 'Native apps',
+                    'pill.off': 'Off',
+                    'pill.dry': 'Dry run',
+                    'pill.active': 'Active',
+                    'pill.new': 'New users',
+                    'pill.everyone': 'Everyone',
+                    'pill.always': 'Always',
                     'sl.title': 'Stream limit',
                     'sl.intro': 'Limits the number of simultaneous streams from <strong>outside</strong> the local network. Local streams (RFC1918) do not count and are never stopped. When the limit is exceeded, the <strong>newest</strong> external stream gets a message and is stopped.',
                     'sl.enabled': 'Enable stream limit',
@@ -231,7 +364,27 @@
                     'status.active': 'Status: ACTIVE. Excess external streams are stopped.'
                 },
                 nl: {
-                    'save': 'Opslaan',
+                    'save': 'Instellingen opslaan',
+                    'tagline': 'Kleine thuisfuncties voor je Jellyfin-server, op één plek. Kies links een functie.',
+                    'nav.overview': 'Overzicht',
+                    'ov.sl': 'Beperk hoeveel mensen tegelijk van buiten je netwerk kunnen kijken.',
+                    'ov.wm': 'Begroet gebruikers met een opgemaakt welkomstscherm (web, TV) of een pop-up (Streamyfin).',
+                    'ov.soon.title': 'Er komt meer',
+                    'ov.soon': 'Gebruikersstatistieken en uitnodigingscodes staan gepland.',
+                    'ov.hint': 'Wijzigingen worden pas toegepast als je op <strong>Instellingen opslaan</strong> klikt (rechtsonder). Het overzicht toont de status van elke functie zoals die nu in het formulier staat.',
+                    'grp.switch': 'Aan / uit',
+                    'grp.limit': 'Limiet',
+                    'grp.networks': 'Netwerken',
+                    'grp.message': 'Melding aan de kijker',
+                    'grp.visibility': 'Wanneer',
+                    'grp.content': 'Inhoud',
+                    'grp.native': 'Native apps',
+                    'pill.off': 'Uit',
+                    'pill.dry': 'Proefdraaien',
+                    'pill.active': 'Actief',
+                    'pill.new': 'Nieuwe gebruikers',
+                    'pill.everyone': 'Iedereen',
+                    'pill.always': 'Altijd',
                     'sl.title': 'Streamlimiet',
                     'sl.intro': 'Beperkt het aantal gelijktijdige streams van <strong>buiten</strong> het lokale netwerk. Lokale streams (RFC1918) tellen niet mee en worden nooit gestopt. Bij overschrijding krijgt de <strong>nieuwste</strong> externe stream een melding en wordt hij gestopt.',
                     'sl.enabled': 'Streamlimiet inschakelen',
@@ -338,6 +491,15 @@
                 var enabled = $('StreamLimitEnabled').checked;
                 var dry = $('StreamLimitDryRun').checked;
                 $('StreamLimitModeHint').textContent = t(!enabled ? 'status.off' : (dry ? 'status.dry' : 'status.active'));
+                var mode = !enabled ? 'off' : (dry ? 'dry' : 'active');
+                setPill($('StreamLimitPill'), mode, mode);
+                setPill($('OvStreamLimit'), mode, mode);
+            }
+
+            // Coloured status badge: kind = off | dry | active (colour), key = text.
+            function setPill(el, kind, key) {
+                el.className = 'hf-pill' + (kind === 'active' ? ' on' : (kind === 'dry' ? ' dry' : ''));
+                el.textContent = t('pill.' + key);
             }
 
             $('StreamLimitEnabled').addEventListener('change', updateStreamLimitHint);
@@ -364,6 +526,8 @@
             function updateWelcomeVisibility() {
                 var vis = $('WelcomeVisibility').value;
                 $('WelcomeVisibilityHelp').textContent = t('wm.vis.help.' + vis);
+                setPill($('WelcomePill'), vis === 'off' ? 'off' : 'active', vis);
+                setPill($('OvWelcome'), vis === 'off' ? 'off' : 'active', vis);
                 $('WelcomeAgain').style.display = (vis === 'new' || vis === 'everyone') ? '' : 'none';
                 if ($('WelcomeAgain').style.display === 'none') { $('WelcomeAgainHint').textContent = ''; }
             }
@@ -458,9 +622,39 @@
                 document.head.appendChild(script);
             });
 
+            // ---------- Navigation (tabs) ----------
+            function showTab(name) {
+                page.querySelectorAll('[data-panel]').forEach(function (el) { el.hidden = el.getAttribute('data-panel') !== name; });
+                page.querySelectorAll('.hf-nav [data-tab]').forEach(function (el) {
+                    el.classList.toggle('active', el.getAttribute('data-tab') === name);
+                });
+            }
+            page.querySelectorAll('[data-tab]').forEach(function (el) {
+                el.addEventListener('click', function () { showTab(el.getAttribute('data-tab')); });
+            });
+            page.querySelectorAll('[data-goto]').forEach(function (el) {
+                el.addEventListener('click', function () { showTab(el.getAttribute('data-goto')); window.scrollTo(0, 0); });
+            });
+            showTab('overview');
+
+            // Version badge from the plugin list (purely cosmetic; ignored if it fails).
+            function showVersion() {
+                try {
+                    ApiClient.getJSON(ApiClient.getUrl('Plugins')).then(function (list) {
+                        for (var i = 0; i < list.length; i++) {
+                            if ((list[i].Id || '').toLowerCase().replace(/-/g, '') === pluginId.replace(/-/g, '')) {
+                                $('HappyFinVersion').textContent = 'v' + list[i].Version;
+                                $('HappyFinVersion').hidden = false;
+                            }
+                        }
+                    }, function () {});
+                } catch (e) { }
+            }
+
             // ---------- Shared ----------
             page.addEventListener('pageshow', function () {
                 applyTranslations();
+                showVersion();
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                     loadStreamLimit(config);
