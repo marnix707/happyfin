@@ -1,4 +1,5 @@
 using Jellyfin.Plugin.HappyFin.Services.Announcement;
+using Jellyfin.Plugin.HappyFin.Services.Statistics;
 using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 using Jellyfin.Plugin.HappyFin.Services.Welcome;
 using MediaBrowser.Controller;
@@ -28,6 +29,10 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
 
         // Feature 3: server announcements ("the server restarts soon")
         serviceCollection.AddSingleton<AnnouncementService>();
+
+        // Feature 4: user count and statistics (counts in the background, saved locally)
+        serviceCollection.AddSingleton<StatisticsService>();
+        serviceCollection.AddHostedService(sp => sp.GetRequiredService<StatisticsService>());
 
         // Next features go here (each its own service in Services/<Name>/).
     }

@@ -13,7 +13,7 @@ the dashboard, one section per feature. The plugin UI is available in **English 
 | 1 | Stream limit | **done** |
 | 2 | Welcome message | **done** |
 | 3 | Server announcement ("the server restarts soon") | **done** |
-| 4 | User count / statistics | planned |
+| 4 | User count / statistics | **done** |
 | 5 | Self-registration with invite codes | planned |
 
 ## Install via the plugin repository (recommended, with updates)
@@ -200,6 +200,23 @@ that shows exactly what viewers will see) and **Withdraw** it again if plans cha
 - Other clients that can be controlled (for example Streamyfin) get a plain pop-up once. The countdown is plain text there.
 - Everything is kept in memory: after a server restart the announcement is gone. Admin only (non-admins get 403).
 - Setting *Allow server announcements* (on by default) controls whether the small web script is added to the web client.
+
+## Feature 4: Statistics (user count)
+
+**What it does.** The *Statistics* tab on the settings page (admins only) shows how busy your server is:
+
+- **Right now:** number of accounts, people online (active in the last 10 minutes or playing), people watching, and the
+  busiest moment of the last 30 days.
+- **Last 14 days:** plays per day and watching time per day, as two small bar charts (hover a bar for people and peak streams).
+- **Last 30 days:** totals, the most active viewers and the most played titles. A series counts as one title.
+
+**How it counts.** Every 30 seconds the plugin looks at the sessions (and at every playback start). Watching time only
+counts while something really plays: a paused stream does not add time, and after a stall or a clock jump at most 90 seconds
+are credited. It is read-only: it never changes sessions or users.
+
+**Privacy.** Only totals per day are kept (plays and watching time per person and per title, plus the day's peaks), for 90
+days, in `HappyFin.statistics.json` in the plugin configuration folder of your server. Nothing leaves the server and nothing
+is committed to the repository. *Delete all statistics* wipes the file; *Collect statistics* switches counting off.
 
 ## Building
 

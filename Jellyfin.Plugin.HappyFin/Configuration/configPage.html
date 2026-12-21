@@ -61,6 +61,21 @@
     #HappyFinConfigPage .hf-live-row .who span { display: block; opacity: .75; font-size: .9em; overflow-wrap: anywhere; }
     #HappyFinConfigPage .hf-live-sum { font-weight: 700; margin-bottom: .2em; }
     #HappyFinConfigPage .hf-pill.ext { background: rgba(6,182,212,.22); color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); gap: .8em; }
+    #HappyFinConfigPage .hf-stat { border: 1px solid var(--hf-line); border-radius: 12px; padding: .9em 1em; background: rgba(128,128,128,.06); }
+    #HappyFinConfigPage .hf-stat .num { font-size: 2em; font-weight: 700; line-height: 1.1; color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-stat .lbl { opacity: .8; margin-top: .2em; }
+    #HappyFinConfigPage .hf-chart-title { font-weight: 600; margin: 0 0 .5em; }
+    #HappyFinConfigPage .hf-chart { display: flex; align-items: flex-end; gap: 4px; height: 8.5em; }
+    #HappyFinConfigPage .hf-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+    #HappyFinConfigPage .hf-col .v { font-size: .7em; opacity: .8; height: 1.2em; }
+    #HappyFinConfigPage .hf-col .bar { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--hf-accent); }
+    #HappyFinConfigPage .hf-col .bar.zero { background: rgba(128,128,128,.35); }
+    #HappyFinConfigPage .hf-col .d { font-size: .65em; opacity: .65; height: 1.4em; padding-top: .3em; white-space: nowrap; }
+    #HappyFinConfigPage .hf-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1.2em; }
+    #HappyFinConfigPage .hf-rank-row { display: flex; justify-content: space-between; gap: .8em; padding: .45em 0; border-bottom: 1px solid var(--hf-line); }
+    #HappyFinConfigPage .hf-rank-row span:first-child { overflow-wrap: anywhere; }
+    #HappyFinConfigPage .hf-rank-row span:last-child { opacity: .75; white-space: nowrap; }
     #HappyFinConfigPage .hf-savebar { position: sticky; bottom: 1em; display: flex; justify-content: flex-end; margin-top: 1.2em; z-index: 5; pointer-events: none; }
     #HappyFinConfigPage .hf-savebar button { pointer-events: auto; min-width: 12em; border-radius: 999px; padding: .9em 2em;
         background: var(--hf-accent); color: #fff; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
@@ -86,6 +101,7 @@
                     <button type="button" data-tab="streamlimit"><span class="material-icons" aria-hidden="true">speed</span><span data-i18n="sl.title"></span></button>
                     <button type="button" data-tab="welcome"><span class="material-icons" aria-hidden="true">waving_hand</span><span data-i18n="wm.title"></span></button>
                     <button type="button" data-tab="announce"><span class="material-icons" aria-hidden="true">campaign</span><span data-i18n="an.title"></span></button>
+                    <button type="button" data-tab="stats"><span class="material-icons" aria-hidden="true">insights</span><span data-i18n="st.title"></span></button>
                 </nav>
 
                 <div class="hf-main">
@@ -106,6 +122,10 @@
                         <button type="button" class="hf-tile" data-goto="announce">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">campaign</span><span data-i18n="an.title"></span></span><span id="OvAnnounce" class="hf-pill"></span></span>
                             <span class="desc" data-i18n="ov.an"></span>
+                        </button>
+                        <button type="button" class="hf-tile" data-goto="stats">
+                            <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">insights</span><span data-i18n="st.title"></span></span><span id="OvStats" class="hf-pill"></span></span>
+                            <span class="desc" data-i18n="ov.st"></span>
                         </button>
                         <div class="hf-tile soon">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">add_circle_outline</span><span data-i18n="ov.soon.title"></span></span></span>
@@ -372,6 +392,66 @@
                   </div>
                 </section>
 
+                <!-- ============================================================
+                     Feature 4: Statistics (user count, plays, watching time). Read-only; the numbers come from
+                     HappyFin/Statistics (admin only). Only the checkbox is a saved setting (StatisticsEnabled).
+                     ============================================================ -->
+                <section data-panel="stats" id="section-stats" hidden>
+                  <div class="hf-card">
+                    <div class="hf-card-head">
+                        <span class="material-icons" aria-hidden="true">insights</span>
+                        <div class="hf-grow"><h3 data-i18n="st.title"></h3><p data-i18n="st.intro"></p></div>
+                        <span id="StatsPill" class="hf-pill"></span>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="st.grp.now"></h4>
+                        <div class="hf-stats">
+                            <div class="hf-stat"><div class="num" id="StUsers">-</div><div class="lbl" data-i18n="st.users"></div></div>
+                            <div class="hf-stat"><div class="num" id="StOnline">-</div><div class="lbl" data-i18n="st.online"></div></div>
+                            <div class="hf-stat"><div class="num" id="StWatching">-</div><div class="lbl" data-i18n="st.watching"></div></div>
+                            <div class="hf-stat"><div class="num" id="StPeak">-</div><div class="lbl" data-i18n="st.peak"></div></div>
+                        </div>
+                        <div id="StSince" class="fieldDescription" style="margin-top:.8em"></div>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="st.grp.days"></h4>
+                        <div class="hf-chart-title" data-i18n="st.chart.plays"></div>
+                        <div id="StChartPlays" class="hf-chart"></div>
+                        <div class="hf-chart-title" style="margin-top:1.2em" data-i18n="st.chart.hours"></div>
+                        <div id="StChartHours" class="hf-chart"></div>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="st.grp.month"></h4>
+                        <div id="StMonth" class="hf-callout"></div>
+                        <div class="hf-two">
+                            <div><div class="hf-chart-title" data-i18n="st.top.users"></div><div id="StTopUsers" class="hf-rank"></div></div>
+                            <div><div class="hf-chart-title" data-i18n="st.top.titles"></div><div id="StTopTitles" class="hf-rank"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="st.grp.settings"></h4>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="StatisticsEnabled" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="st.enabled"></span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription" data-i18n="st.enabled.help"></div>
+                        </div>
+                        <div class="hf-callout" data-i18n="st.privacy"></div>
+                        <div class="hf-actions">
+                            <button id="StReset" is="emby-button" type="button" class="raised emby-button">
+                                <span class="material-icons" aria-hidden="true" style="margin-right:.3em">delete</span><span data-i18n="st.reset"></span>
+                            </button>
+                        </div>
+                        <div id="StResult" class="fieldDescription" style="margin-top:.6em"></div>
+                    </div>
+                  </div>
+                </section>
+
                 <!-- Next features go here as their own <section data-panel="..."> (plus a nav button and an overview tile). -->
 
                 <div class="hf-savebar">
@@ -459,6 +539,36 @@
                     'an.active': 'Active now: {kind}, {seen} devices have seen it.',
                     'an.enabled': 'Allow server announcements',
                     'an.enabled.help': 'Adds the small script to the web client that shows announcements. If you turn this off (and the welcome message and stream limit message are off too), nothing is added to the web client.',
+                    'ov.st': 'How many people are online and watching, what is played and how busy it gets, per day.',
+                    'st.title': 'Statistics',
+                    'st.intro': 'Counts in the background: accounts, who is online and watching, plays and watching time per day, and the busiest moments. Admins only. Read-only: it never changes anything on the server.',
+                    'st.grp.now': 'Right now',
+                    'st.grp.days': 'Last 14 days',
+                    'st.grp.month': 'Last 30 days',
+                    'st.grp.settings': 'Settings',
+                    'st.users': 'Accounts',
+                    'st.online': 'Online now',
+                    'st.watching': 'Watching now',
+                    'st.peak': 'Busiest (30 days)',
+                    'st.peak.unit': 'streams',
+                    'st.viewers': 'people',
+                    'st.since': 'Counting since {date}.',
+                    'st.chart.plays': 'Plays per day',
+                    'st.chart.hours': 'Watching time per day (hours)',
+                    'st.month': '<strong>{plays}</strong> plays, <strong>{hours} h</strong> watched by <strong>{viewers}</strong> different people. Busiest moment: {peak} streams at once, {online} people online.',
+                    'st.allpeak': ' Busiest ever: {n} streams at once on {date}.',
+                    'st.top.users': 'Most active viewers',
+                    'st.top.titles': 'Most played',
+                    'st.none': 'Nothing yet.',
+                    'st.plays': 'plays',
+                    'st.enabled': 'Collect statistics',
+                    'st.enabled.help': 'On by default. While it is off nothing is counted (the history that is already there stays until you delete it).',
+                    'st.privacy': '<strong>Privacy:</strong> only totals per day are kept (plays, watching time, per person and per title, for 90 days), in a file in the plugin folder of your server. Nothing leaves the server and nothing is put on GitHub.',
+                    'st.reset': 'Delete all statistics',
+                    'st.reset.confirm': 'Delete all collected statistics? This cannot be undone.',
+                    'st.reset.done': 'All statistics were deleted.',
+                    'st.off': 'Off',
+                    'st.online.pill': '{n} online',
                     'sl.watchers': 'Show who is watching on the \u201cwe are full\u201d screen',
                     'sl.watchers.help': 'The turned-away viewer sees the names, what they watch and on which device, so they understand why it is full. Turn this off if you prefer not to show names.',
                     'sl.title': 'Stream limit',
@@ -569,6 +679,36 @@
                     'an.active': 'Nu actief: {kind}, {seen} apparaten hebben het gezien.',
                     'an.enabled': 'Serverberichten toestaan',
                     'an.enabled.help': 'Voegt het kleine script toe aan de webclient dat berichten toont. Zet je dit uit (en staan het welkomstbericht en het vol-bericht ook uit), dan wordt er niets aan de webclient toegevoegd.',
+                    'ov.st': 'Hoeveel mensen er online zijn en kijken, wat er wordt gekeken en hoe druk het wordt, per dag.',
+                    'st.title': 'Statistieken',
+                    'st.intro': 'Telt op de achtergrond mee: accounts, wie er online is en kijkt, afspeelacties en kijktijd per dag, en de drukste momenten. Alleen voor beheerders. Alleen lezen: er wordt niets op de server aangepast.',
+                    'st.grp.now': 'Nu',
+                    'st.grp.days': 'Laatste 14 dagen',
+                    'st.grp.month': 'Laatste 30 dagen',
+                    'st.grp.settings': 'Instellingen',
+                    'st.users': 'Accounts',
+                    'st.online': 'Nu online',
+                    'st.watching': 'Nu aan het kijken',
+                    'st.peak': 'Drukst (30 dagen)',
+                    'st.peak.unit': 'streams',
+                    'st.viewers': 'mensen',
+                    'st.since': 'Geteld sinds {date}.',
+                    'st.chart.plays': 'Afspeelacties per dag',
+                    'st.chart.hours': 'Kijktijd per dag (uren)',
+                    'st.month': '<strong>{plays}</strong> keer afgespeeld, <strong>{hours} uur</strong> gekeken door <strong>{viewers}</strong> verschillende mensen. Drukste moment: {peak} streams tegelijk, {online} mensen online.',
+                    'st.allpeak': ' Drukste ooit: {n} streams tegelijk op {date}.',
+                    'st.top.users': 'Meest actieve kijkers',
+                    'st.top.titles': 'Meest gekeken',
+                    'st.none': 'Nog niets.',
+                    'st.plays': 'keer',
+                    'st.enabled': 'Statistieken verzamelen',
+                    'st.enabled.help': 'Staat standaard aan. Zolang dit uit staat wordt er niets geteld (de geschiedenis die er al is blijft staan tot je hem verwijdert).',
+                    'st.privacy': '<strong>Privacy:</strong> er worden alleen totalen per dag bewaard (afspeelacties, kijktijd, per persoon en per titel, 90 dagen), in een bestand in de pluginmap op je server. Er verlaat niets de server en er komt niets op GitHub.',
+                    'st.reset': 'Alle statistieken verwijderen',
+                    'st.reset.confirm': 'Alle verzamelde statistieken verwijderen? Dit kan niet ongedaan worden gemaakt.',
+                    'st.reset.done': 'Alle statistieken zijn verwijderd.',
+                    'st.off': 'Uit',
+                    'st.online.pill': '{n} online',
                     'sl.watchers': 'Toon wie er kijkt op het \u201cvol\u201d-scherm',
                     'sl.watchers.help': 'De afgewezen kijker ziet de namen, wat ze kijken en op welk apparaat, zodat duidelijk is waarom het vol is. Zet dit uit als je liever geen namen toont.',
                     'sl.title': 'Streamlimiet',
@@ -658,6 +798,7 @@
                 $('StreamLimitMessageText').value = config.StreamLimitMessageText || '';
                 $('StreamLimitShowWatchers').checked = config.StreamLimitShowWatchers !== false;
                 $('AnnouncementsEnabled').checked = config.AnnouncementsEnabled !== false;
+                $('StatisticsEnabled').checked = config.StatisticsEnabled !== false;
                 updateStreamLimitHint();
             }
 
@@ -675,6 +816,7 @@
                 config.StreamLimitMessageText = $('StreamLimitMessageText').value;
                 config.StreamLimitShowWatchers = $('StreamLimitShowWatchers').checked;
                 config.AnnouncementsEnabled = $('AnnouncementsEnabled').checked;
+                config.StatisticsEnabled = $('StatisticsEnabled').checked;
             }
 
             function updateStreamLimitHint() {
@@ -871,9 +1013,10 @@
             }
             page.addEventListener('pageshow', function () {
                 if (liveTimer) { clearInterval(liveTimer); }
-                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); } else { clearInterval(liveTimer); } }, 5000);
+                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); refreshStats(); } else { clearInterval(liveTimer); } }, 5000);
                 setTimeout(refreshLive, 300);
                 refreshAnn();
+                refreshStats();
                 updateAnnKind();
             });
 
@@ -937,6 +1080,76 @@
                 }, function () { });
             });
 
+            // ---------- Feature 4: statistics (read-only numbers) ----------
+            function fmtDate(iso) { var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] : iso; }
+            function fmtMin(m) { var h = Math.floor(m / 60); return h > 0 ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
+
+            // A small bar chart made of divs. Everything is set with textContent / style: no HTML from data.
+            function drawChart(box, rows, valueOf, label) {
+                box.textContent = '';
+                var max = 1;
+                rows.forEach(function (x) { max = Math.max(max, valueOf(x)); });
+                rows.forEach(function (x) {
+                    var v = valueOf(x);
+                    var col = document.createElement('div'); col.className = 'hf-col';
+                    col.title = fmtDate(x.date) + ': ' + label(v) + ' \u00b7 ' + x.viewers + ' ' + t('st.viewers') + ' \u00b7 ' + x.peakStreams + ' ' + t('st.peak.unit');
+                    var val = document.createElement('div'); val.className = 'v'; val.textContent = v > 0 ? label(v) : '';
+                    var bar = document.createElement('div'); bar.className = 'bar' + (v > 0 ? '' : ' zero'); bar.style.height = (v > 0 ? Math.max(0.15, v / max * 6) : 0.15) + 'em';
+                    var day = document.createElement('div'); day.className = 'd'; day.textContent = fmtDate(x.date);
+                    col.appendChild(val); col.appendChild(bar); col.appendChild(day);
+                    box.appendChild(col);
+                });
+            }
+
+            function drawRank(box, rows, detail) {
+                box.textContent = '';
+                if (!rows.length) { box.textContent = t('st.none'); return; }
+                rows.forEach(function (r) {
+                    var row = document.createElement('div'); row.className = 'hf-rank-row';
+                    var a = document.createElement('span'); a.textContent = r.name;
+                    var b = document.createElement('span'); b.textContent = detail(r);
+                    row.appendChild(a); row.appendChild(b); box.appendChild(row);
+                });
+            }
+
+            function setMonth(d) {
+                var html = t('st.month').replace('{plays}', d.last30.plays).replace('{hours}', d.last30.watchHours)
+                    .replace('{viewers}', d.last30.viewers).replace('{peak}', d.last30.peakStreams).replace('{online}', d.last30.peakOnline);
+                if (d.allTimePeakStreams > 0) {
+                    html += t('st.allpeak').replace('{n}', d.allTimePeakStreams).replace('{date}', fmtDate(d.allTimePeakDate || ''));
+                }
+                // Only our own numbers are put in (plus the two translated strings); nothing typed by users.
+                $('StMonth').innerHTML = html;
+            }
+
+            function refreshStats() {
+                if (page.querySelector('[data-panel=stats]').hidden && page.querySelector('[data-panel=overview]').hidden) { return; }
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Statistics')).then(function (d) {
+                    var pill = [$('StatsPill'), $('OvStats')];
+                    pill.forEach(function (el) {
+                        el.className = 'hf-pill' + (d.enabled ? ' on' : '');
+                        el.textContent = d.enabled ? t('st.online.pill').replace('{n}', d.online) : t('st.off');
+                    });
+                    $('StUsers').textContent = d.users;
+                    $('StOnline').textContent = d.online;
+                    $('StWatching').textContent = d.watching;
+                    $('StPeak').textContent = d.last30.peakStreams;
+                    $('StSince').textContent = d.since ? t('st.since').replace('{date}', d.since) : '';
+                    drawChart($('StChartPlays'), d.days, function (x) { return x.plays; }, function (v) { return String(v); });
+                    drawChart($('StChartHours'), d.days, function (x) { return Math.round(x.watchMinutes / 6) / 10; }, function (v) { return String(v); });
+                    setMonth(d);
+                    drawRank($('StTopUsers'), d.topUsers, function (r) { return r.plays + ' ' + t('st.plays') + ' \u00b7 ' + fmtMin(r.minutes); });
+                    drawRank($('StTopTitles'), d.topTitles, function (r) { return r.plays + ' ' + t('st.plays'); });
+                }, function () { });
+            }
+            $('StReset').addEventListener('click', function () {
+                if (!window.confirm(t('st.reset.confirm'))) { return; }
+                ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('HappyFin/Statistics') }).then(function () {
+                    $('StResult').textContent = t('st.reset.done');
+                    refreshStats();
+                }, function () { });
+            });
+
             // ---------- Navigation (tabs) ----------
             function showTab(name) {
                 page.querySelectorAll('[data-panel]').forEach(function (el) { el.hidden = el.getAttribute('data-panel') !== name; });
@@ -945,6 +1158,7 @@
                 });
                 if (name === 'streamlimit') { setTimeout(refreshLive, 50); }
                 if (name === 'announce') { refreshAnn(); }
+                if (name === 'stats') { refreshStats(); }
             }
             page.querySelectorAll('[data-tab]').forEach(function (el) {
                 el.addEventListener('click', function () { showTab(el.getAttribute('data-tab')); });

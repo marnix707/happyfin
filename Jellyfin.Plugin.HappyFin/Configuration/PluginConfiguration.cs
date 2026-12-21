@@ -101,4 +101,11 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Allow the admin to send server announcements. On by default; it only adds the (small) web script.</summary>
     public bool AnnouncementsEnabled { get; set; } = true;
+
+    // ------------------------------------------------------------------
+    // Feature 4: user count and statistics  (Services/Statistics/)
+    // ------------------------------------------------------------------
+
+    /// <summary>Count users, plays and watch time (saved locally, 90 days). On by default; it only reads, it never changes anything.</summary>
+    public bool StatisticsEnabled { get; set; } = true;
 }
