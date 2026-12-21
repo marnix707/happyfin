@@ -118,6 +118,12 @@ public sealed class WelcomeService
                   .Replace(" {name}", string.Empty, StringComparison.Ordinal)
                   .Replace("{name}", string.Empty, StringComparison.Ordinal);
 
-    private static string Pick(string? custom, string key, string? culture) =>
-        string.IsNullOrWhiteSpace(custom) ? Strings.Get(key, culture) : custom;
+    // Brake: the settings page allows 3000 characters; a hand-edited config cannot make the screen unusable either.
+    private const int MaxLength = 5000;
+
+    private static string Pick(string? custom, string key, string? culture)
+    {
+        var text = string.IsNullOrWhiteSpace(custom) ? Strings.Get(key, culture) : custom;
+        return text.Length > MaxLength ? text[..MaxLength] : text;
+    }
 }

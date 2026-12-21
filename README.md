@@ -135,8 +135,13 @@ such theme is active. It is off by default.
 - **Who sees it:** by default only users created after the feature was first used (existing users count as welcomed). Untick
   *Only for new users* to show it to everybody once. *Show to everyone again* raises a revision number and shows it again.
 - **Texts:** empty = built-in text in the language of each viewer's web client (English or Dutch). `{name}` becomes the
-  user's name, line breaks are kept. The settings page has a **Preview** button.
-- **Safe by construction:** the text is inserted as plain text (never HTML); the user id comes from the login token, so
+  user's name. The settings page has a **Preview** button and a formatting toolbar.
+- **Formatting** (a small, safe Markdown): `# Title`, `## Heading`, `### SMALL CAPS HEADING`, `**bold**`, `*italic*`, `` `code` ``,
+  `- bullets`, `1. numbered lists`, `> quote`, `---` divider and colours such as `[red]text[/red]`
+  (accent, cyan, green, yellow, orange, red, pink, purple, blue, grey, white, or `[#ff8800]`). Everything else, including
+  HTML, is shown exactly as typed; there are deliberately no links or images (nothing can be clicked with a TV remote).
+  Long texts scroll (Up/Down on a remote) while the close button stays visible. Up to 3000 characters.
+- **Safe by construction:** the text is built from DOM elements, never from HTML (tested with hostile input); the user id comes from the login token, so
   nobody can read or change someone else's state; the state is a small JSON file next to the plugin settings.
 
 **How it gets into the web client (important):** Jellyfin has no official hook for plugin JavaScript, so while the feature is

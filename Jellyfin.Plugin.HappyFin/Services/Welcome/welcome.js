@@ -34,7 +34,7 @@
 
         '.happyfin-welcome *{box-sizing:border-box}',
 
-        '.happyfin-welcome .hf-card{position:relative;width:34em;max-width:94vw;max-height:94vh;overflow:auto;padding:2.2em 2.2em 1.8em;',
+        '.happyfin-welcome .hf-card{position:relative;display:flex;flex-direction:column;width:34em;max-width:94vw;max-height:94vh;padding:2.2em 2.2em 1.8em;',
         'border-radius:var(--jt-radius-l,1em);border:1px solid var(--jt-accent-line,rgba(6,182,212,.28));',
         'background:radial-gradient(70% 60% at 0 0,rgba(var(--jt-accent-rgb,6,182,212),.2),rgba(var(--jt-accent-rgb,6,182,212),0)),',
         'linear-gradient(180deg,var(--jt-bg-3,#001a2e) 0,var(--jt-bg-2,#0a141a) 55%,var(--jt-bg-1,#050a0f) 100%);',
@@ -48,8 +48,31 @@
         '.happyfin-welcome .hf-title{margin:0 0 .55em;font-size:1.9em;line-height:1.15;font-weight:700;letter-spacing:-.01em;',
         'color:var(--jt-text,#f5f5f4);word-wrap:break-word}',
 
-        '.happyfin-welcome .hf-text{margin:0 0 1.7em;font-size:1.1em;line-height:1.55;white-space:pre-line;',
-        'color:var(--jt-text-2,rgba(245,245,244,.72));word-wrap:break-word}',
+        /* the text scrolls, the button below it always stays visible */
+        '.happyfin-welcome .hf-text{-webkit-box-flex:1;flex:1 1 auto;min-height:0;overflow-y:auto;margin:0 0 1.5em;padding-right:.3em;',
+        'font-size:1.1em;line-height:1.55;color:var(--jt-text-2,rgba(245,245,244,.72));word-wrap:break-word;overflow-wrap:break-word}',
+        '.happyfin-welcome .hf-btn{-webkit-box-flex:0;flex:none}',
+
+        /* markup elements */
+        '.happyfin-welcome .hf-text p{margin:0 0 .9em}',
+        '.happyfin-welcome .hf-text>:last-child{margin-bottom:0}',
+        '.happyfin-welcome .hf-text strong{font-weight:700;color:var(--jt-text,#f5f5f4)}',
+        '.happyfin-welcome .hf-text em{font-style:italic}',
+        '.happyfin-welcome .hf-text code{padding:.1em .4em;border-radius:.35em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;',
+        'font-size:.92em;background:var(--jt-surface-3,rgba(255,255,255,.11));color:var(--jt-text,#f5f5f4)}',
+        '.happyfin-welcome .hf-text .hf-h{margin:1.1em 0 .45em;line-height:1.25;font-weight:700;color:var(--jt-accent-2,#22d3ee)}',
+        '.happyfin-welcome .hf-text .hf-h:first-child{margin-top:0}',
+        '.happyfin-welcome .hf-text .hf-h1{font-size:1.45em;color:var(--jt-text,#f5f5f4)}',
+        '.happyfin-welcome .hf-text .hf-h2{font-size:1.2em}',
+        '.happyfin-welcome .hf-text .hf-h3{font-size:.95em;letter-spacing:.08em;text-transform:uppercase;',
+        'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
+        '.happyfin-welcome .hf-text ul,.happyfin-welcome .hf-text ol{margin:0 0 .9em;padding-left:1.5em}',
+        '.happyfin-welcome .hf-text li{margin:0 0 .35em;padding-left:.2em}',
+        '.happyfin-welcome .hf-text li::marker{color:var(--jt-accent-2,#22d3ee);font-weight:700}',
+        '.happyfin-welcome .hf-text blockquote{margin:0 0 .9em;padding:.7em 1em;border-left:3px solid var(--jt-accent,#06b6d4);',
+        'border-radius:0 var(--jt-radius,.65em) var(--jt-radius,.65em) 0;background:var(--jt-accent-softer,rgba(6,182,212,.07));',
+        'color:var(--jt-text,#f5f5f4)}',
+        '.happyfin-welcome .hf-text hr{height:1px;margin:1.2em 0;border:0;background:var(--jt-accent-line,rgba(6,182,212,.28))}',
 
         /* big, full-width pill: easy to hit with a finger, a mouse or a remote */
         '.happyfin-welcome .hf-btn{display:block;width:100%;min-height:3.4em;margin:0;padding:.9em 1.4em;border:0;border-radius:999px;',
@@ -78,6 +101,167 @@
         style.id = STYLE_ID;
         style.appendChild(document.createTextNode(CSS));
         (document.head || document.documentElement).appendChild(style);
+    }
+
+    // ---------------------------------------------------------------- markup (safe: DOM nodes only, never HTML)
+    //
+    // Supported (a small Markdown): "# / ## / ###" headings, **bold**, *italic*, `code`, "- " bullets, "1. " numbered
+    // lists, "> " quote, "---" divider, and colours as [red]text[/red] (names below, or [#ff8800]). Anything else is shown
+    // exactly as typed. There are deliberately no links or images: nothing can be clicked on a TV remote.
+
+    var COLORS = {
+        accent: 'var(--jt-accent-2,#22d3ee)', cyan: '#22d3ee', green: '#4ade80', yellow: '#facc15', orange: '#fb923c',
+        red: '#f87171', pink: '#f472b6', purple: '#c084fc', blue: '#60a5fa', grey: '#9ca3af', gray: '#9ca3af', white: '#ffffff'
+    };
+
+    function colorOf(name) {
+        var n = name.toLowerCase();
+        if (COLORS.hasOwnProperty(n)) {
+            return COLORS[n];
+        }
+        return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(name) ? name : null;   // validated, so safe for style.color
+    }
+
+    function el(tag, className) {
+        var e = document.createElement(tag);
+        if (className) {
+            e.className = className;
+        }
+        return e;
+    }
+
+    var INLINE = [
+        { re: /\*\*([\s\S]+?)\*\*/, tag: 'strong' },
+        { re: /`([^`\n]+)`/, tag: 'code', plain: true },
+        { re: /\[(#?[A-Za-z0-9]+)\]([\s\S]+?)\[\/\1\]/, tag: 'color' },
+        { re: /\*([^*\s](?:[^*\n]*[^*\s])?)\*/, tag: 'em' }
+    ];
+
+    function inline(parent, text) {
+        while (text) {
+            var best = null;
+            for (var i = 0; i < INLINE.length; i++) {
+                var m = INLINE[i].re.exec(text);
+                if (m && (best === null || m.index < best.m.index)) {
+                    best = { rule: INLINE[i], m: m };
+                }
+            }
+            if (!best) {
+                parent.appendChild(document.createTextNode(text));
+                return;
+            }
+            var match = best.m;
+            if (match.index > 0) {
+                parent.appendChild(document.createTextNode(text.slice(0, match.index)));
+            }
+            var rest = text.slice(match.index + match[0].length);
+            var node;
+            if (best.rule.tag === 'color') {
+                var color = colorOf(match[1]);
+                if (color === null) {
+                    // unknown colour name: show it as typed, but still format what is inside
+                    parent.appendChild(document.createTextNode('[' + match[1] + ']'));
+                    inline(parent, match[2] + '[/' + match[1] + ']');
+                    text = rest;
+                    continue;
+                }
+                node = el('span');
+                node.style.color = color;
+                inline(node, match[2]);
+            } else if (best.rule.plain) {
+                node = el(best.rule.tag);
+                node.appendChild(document.createTextNode(match[1]));
+            } else {
+                node = el(best.rule.tag);
+                inline(node, match[1]);
+            }
+            parent.appendChild(node);
+            text = rest;
+        }
+    }
+
+    function lines(parent, list) {   // lines of one block, separated by line breaks
+        for (var i = 0; i < list.length; i++) {
+            if (i > 0) {
+                parent.appendChild(el('br'));
+            }
+            inline(parent, list[i]);
+        }
+    }
+
+    var RE_HR = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/;
+    var RE_HEADING = /^(#{1,3})\s+(.*)$/;
+    var RE_QUOTE = /^>\s?(.*)$/;
+    var RE_BULLET = /^\s*[-*\u2022]\s+(.*)$/;
+    var RE_NUMBER = /^\s*(\d+)[.)]\s+(.*)$/;
+
+    function isSpecial(line) {
+        return RE_HR.test(line) || RE_HEADING.test(line) || RE_QUOTE.test(line) || RE_BULLET.test(line) || RE_NUMBER.test(line);
+    }
+
+    /** Fills <container> with the formatted version of <text>. Never uses innerHTML. */
+    function render(text, container) {
+        while (container.firstChild) {
+            container.removeChild(container.firstChild);
+        }
+        var all = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+        var i = 0;
+        while (i < all.length) {
+            var line = all[i].replace(/\s+$/, '');
+            var m;
+            if (!line.trim()) {
+                i++;
+            } else if (RE_HR.test(line)) {
+                container.appendChild(el('hr'));
+                i++;
+            } else if ((m = RE_HEADING.exec(line))) {
+                var h = el('div', 'hf-h hf-h' + m[1].length);
+                h.setAttribute('role', 'heading');
+                inline(h, m[2]);
+                container.appendChild(h);
+                i++;
+            } else if (RE_QUOTE.test(line)) {
+                var quoted = [];
+                while (i < all.length && (m = RE_QUOTE.exec(all[i].replace(/\s+$/, '')))) {
+                    quoted.push(m[1]);
+                    i++;
+                }
+                var q = el('blockquote');
+                lines(q, quoted);
+                container.appendChild(q);
+            } else if (RE_BULLET.test(line)) {
+                var ul = el('ul');
+                while (i < all.length && (m = RE_BULLET.exec(all[i].replace(/\s+$/, '')))) {
+                    var bi = el('li');
+                    inline(bi, m[1]);
+                    ul.appendChild(bi);
+                    i++;
+                }
+                container.appendChild(ul);
+            } else if (RE_NUMBER.test(line)) {
+                var ol = el('ol');
+                var first = RE_NUMBER.exec(line)[1];
+                if (first !== '1') {
+                    ol.setAttribute('start', String(parseInt(first, 10)));
+                }
+                while (i < all.length && (m = RE_NUMBER.exec(all[i].replace(/\s+$/, '')))) {
+                    var ni = el('li');
+                    inline(ni, m[2]);
+                    ol.appendChild(ni);
+                    i++;
+                }
+                container.appendChild(ol);
+            } else {
+                var para = [];
+                while (i < all.length && all[i].trim() && !(para.length && isSpecial(all[i].replace(/\s+$/, '')))) {
+                    para.push(all[i].replace(/\s+$/, ''));
+                    i++;
+                }
+                var p = el('p');
+                lines(p, para);
+                container.appendChild(p);
+            }
+        }
     }
 
     // ---------------------------------------------------------------- overlay
@@ -116,10 +300,10 @@
         title.id = 'hf-welcome-title';
         title.textContent = content.title || '';
 
-        var text = document.createElement('p');
+        var text = document.createElement('div');
         text.className = 'hf-text';
         text.id = 'hf-welcome-text';
-        text.textContent = content.text || '';
+        render(content.text || '', text);
 
         var button = document.createElement('button');
         button.type = 'button';
@@ -172,10 +356,16 @@
                 close();
                 return;
             }
-            // Arrows / Tab: the single button keeps the focus.
-            if ((e.keyCode >= 37 && e.keyCode <= 40) || e.keyCode === 9) {
+            // Arrows / Tab: the single button keeps the focus; up/down (and PageUp/PageDown) scroll long text.
+            if ((e.keyCode >= 33 && e.keyCode <= 40) || e.keyCode === 9) {
                 e.preventDefault();
                 e.stopPropagation();
+                var step = Math.max(40, Math.round(text.clientHeight * 0.8));
+                if (e.keyCode === 40 || e.keyCode === 34) {
+                    text.scrollTop += step;
+                } else if (e.keyCode === 38 || e.keyCode === 33) {
+                    text.scrollTop -= step;
+                }
                 button.focus();
             }
         }
@@ -267,6 +457,8 @@
     // ---------------------------------------------------------------- public API (used by the settings page preview)
 
     window.HappyFinWelcome = {
+        /** Renders markup into a container (used by tests). */
+        render: render,
         /** Shows the screen without saving anything. Replaces {name} with the current user's name. */
         preview: function (content) {
             var c = window.ApiClient;

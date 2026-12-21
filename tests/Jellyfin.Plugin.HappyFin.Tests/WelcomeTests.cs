@@ -131,6 +131,13 @@ public class WelcomeServiceTests
     }
 
     [Fact]
+    public void An_absurdly_long_text_is_cut_off()
+    {
+        var (service, _, _) = Build(c => { c.WelcomeOnlyNewUsers = false; c.WelcomeText = new string('x', 20_000); });
+        Assert.Equal(5000, service.Evaluate(Newcomer, "Sam", "en").Text.Length);
+    }
+
+    [Fact]
     public void Markup_in_the_text_is_returned_untouched_for_the_client_to_treat_as_plain_text()
     {
         var (service, _, _) = Build(c => { c.WelcomeOnlyNewUsers = false; c.WelcomeText = "<img src=x onerror=alert(1)>"; });

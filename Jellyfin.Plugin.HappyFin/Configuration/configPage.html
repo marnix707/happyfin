@@ -115,7 +115,24 @@
 
                     <div class="inputContainer">
                         <label class="inputLabeled inputLabel" for="WelcomeText" data-i18n="wm.text"></label>
-                        <textarea id="WelcomeText" is="emby-textarea" class="emby-textarea" rows="5" maxlength="1000"
+                        <div id="WelcomeToolbar" style="margin: 0.3em 0 0.5em;">
+                            <button type="button" is="emby-button" class="raised emby-button" data-fmt="bold" title="Bold / Vet"><span><strong>B</strong></span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-fmt="italic" title="Italic / Cursief"><span><em>I</em></span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-fmt="h1" title="Title / Titel"><span>H1</span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-fmt="h2" title="Heading / Kop"><span>H2</span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-fmt="bullet" title="Bullets / Opsomming"><span>&bull;</span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-fmt="number" title="Numbered / Genummerd"><span>1.</span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-fmt="quote" title="Quote / Citaat"><span>&ldquo;</span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-fmt="rule" title="Divider / Lijn"><span>&mdash;</span></button>
+                            <select id="WelcomeColor" style="margin-left: 0.5em; padding: 0.55em;" title="Colour / Kleur">
+                                <option value="" data-i18n="wm.color"></option>
+                                <option value="accent">accent</option><option value="cyan">cyan</option><option value="green">green</option>
+                                <option value="yellow">yellow</option><option value="orange">orange</option><option value="red">red</option>
+                                <option value="pink">pink</option><option value="purple">purple</option><option value="blue">blue</option>
+                                <option value="grey">grey</option><option value="white">white</option>
+                            </select>
+                        </div>
+                        <textarea id="WelcomeText" is="emby-textarea" class="emby-textarea" rows="10" maxlength="3000"
                                   style="width: 100%;"></textarea>
                         <div class="fieldDescription" data-i18n="wm.text.help"></div>
                     </div>
@@ -184,9 +201,10 @@
                     'wm.header.placeholder': 'Welcome, {name}!',
                     'wm.text': 'Message',
                     'wm.text.placeholder': 'Great to have you here. Take a look around, press play and enjoy. Something not working? Just let the server owner know.',
-                    'wm.text.help': '<code>{name}</code> becomes the user\u2019s name. Line breaks are kept. Leave title, message and button empty for the built-in text in the language of each viewer\u2019s web client (English or Dutch).',
+                    'wm.text.help': '<code>{name}</code> becomes the user\u2019s name. Formatting: <code># Title</code>, <code>## Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>- bullet</code>, <code>1. numbered</code>, <code>&gt; quote</code>, <code>---</code> divider, <code>`code`</code> and colours like <code>[red]text[/red]</code> (accent, cyan, green, yellow, orange, red, pink, purple, blue, grey, white, or <code>[#ff8800]</code>). Use the buttons above, then check with Preview. Anything else is shown exactly as typed; no HTML, links or images. Leave title, message and button empty for the built-in text in the language of each viewer\u2019s web client (English or Dutch).',
                     'wm.button': 'Button text',
                     'wm.button.placeholder': 'Let\u2019s go',
+                    'wm.color': 'Colour\u2026',
                     'wm.preview': 'Preview',
                     'wm.again': 'Show to everyone again',
                     'wm.again.done': 'Everyone will see the message again after you click Save.',
@@ -226,9 +244,10 @@
                     'wm.header.placeholder': 'Welkom, {name}!',
                     'wm.text': 'Bericht',
                     'wm.text.placeholder': 'Fijn dat je er bent. Neem rustig een kijkje, druk op afspelen en geniet. Werkt er iets niet? Laat het de beheerder van de server weten.',
-                    'wm.text.help': '<code>{name}</code> wordt de naam van de gebruiker. Regeleinden blijven behouden. Laat titel, bericht en knop leeg voor de ingebouwde tekst in de taal van de webclient van elke kijker (Engels of Nederlands).',
+                    'wm.text.help': '<code>{name}</code> wordt de naam van de gebruiker. Opmaak: <code># Titel</code>, <code>## Kop</code>, <code>**vet**</code>, <code>*cursief*</code>, <code>- opsomming</code>, <code>1. genummerd</code>, <code>&gt; citaat</code>, <code>---</code> scheidingslijn, <code>`code`</code> en kleuren zoals <code>[red]tekst[/red]</code> (accent, cyan, green, yellow, orange, red, pink, purple, blue, grey, white, of <code>[#ff8800]</code>). Gebruik de knoppen hierboven en controleer met Voorbeeld. Al het andere wordt letterlijk getoond; geen HTML, links of afbeeldingen. Laat titel, bericht en knop leeg voor de ingebouwde tekst in de taal van de webclient van elke kijker (Engels of Nederlands).',
                     'wm.button': 'Knoptekst',
                     'wm.button.placeholder': 'Aan de slag',
+                    'wm.color': 'Kleur\u2026',
                     'wm.preview': 'Voorbeeld',
                     'wm.again': 'Opnieuw aan iedereen tonen',
                     'wm.again.done': 'Iedereen ziet het bericht opnieuw nadat je op Opslaan klikt.',
@@ -334,6 +353,60 @@
                 welcomeRevision += 1;
                 $('WelcomeAgainHint').textContent = t('wm.again.done');
             });
+
+            // Formatting toolbar: inserts the markup around the selection (or on the selected lines).
+            (function () {
+                var box = $('WelcomeText');
+
+                function replaceRange(start, end, text, selStart, selEnd) {
+                    box.value = box.value.slice(0, start) + text + box.value.slice(end);
+                    box.focus();
+                    box.setSelectionRange(selStart, selEnd);
+                }
+
+                function wrap(before, after, sample) {
+                    var a = box.selectionStart, b = box.selectionEnd;
+                    var picked = box.value.slice(a, b) || sample;
+                    replaceRange(a, b, before + picked + after, a + before.length, a + before.length + picked.length);
+                }
+
+                function prefixLines(prefixFor) {
+                    var a = box.selectionStart, b = box.selectionEnd;
+                    var lineStart = box.value.lastIndexOf('\n', a - 1) + 1;
+                    var next = box.value.indexOf('\n', b);
+                    var lineEnd = next < 0 ? box.value.length : next;
+                    var block = box.value.slice(lineStart, lineEnd) || '\u2026';
+                    var n = 0;
+                    var changed = block.split('\n').map(function (line) { return prefixFor(n++) + line; }).join('\n');
+                    replaceRange(lineStart, lineEnd, changed, lineStart, lineStart + changed.length);
+                }
+
+                var actions = {
+                    bold: function () { wrap('**', '**', 'bold'); },
+                    italic: function () { wrap('*', '*', 'italic'); },
+                    h1: function () { prefixLines(function () { return '# '; }); },
+                    h2: function () { prefixLines(function () { return '## '; }); },
+                    bullet: function () { prefixLines(function () { return '- '; }); },
+                    number: function () { prefixLines(function (i) { return (i + 1) + '. '; }); },
+                    quote: function () { prefixLines(function () { return '> '; }); },
+                    rule: function () {
+                        var a = box.selectionEnd;
+                        replaceRange(a, a, '\n---\n', a + 5, a + 5);
+                    }
+                };
+
+                $('WelcomeToolbar').addEventListener('click', function (e) {
+                    var button = e.target.closest ? e.target.closest('[data-fmt]') : null;
+                    if (button && actions[button.getAttribute('data-fmt')]) {
+                        actions[button.getAttribute('data-fmt')]();
+                    }
+                });
+
+                $('WelcomeColor').addEventListener('change', function () {
+                    if (this.value) { wrap('[' + this.value + ']', '[/' + this.value + ']', 'text'); }
+                    this.value = '';
+                });
+            })();
 
             // Preview: loads the same script the web client uses and shows the screen with the values in the form.
             $('WelcomePreview').addEventListener('click', function () {
