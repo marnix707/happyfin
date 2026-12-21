@@ -204,8 +204,10 @@ public static class TestSessions
             UserName = "user-" + id,
             Client = "Jellyfin Web",
             DeviceName = "device-" + id,
+            DeviceId = "dev-" + id,
+            UserId = new Guid(id.GetHashCode(), 0, 0, new byte[8]),
             RemoteEndPoint = ip!,
-            NowPlayingItem = playing ? new BaseItemDto() : null!,
+            NowPlayingItem = playing ? new BaseItemDto { Name = "Movie " + id } : null!,
             Capabilities = new ClientCapabilities { SupportsMediaControl = controllable }
         };
 

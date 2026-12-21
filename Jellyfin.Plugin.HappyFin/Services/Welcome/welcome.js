@@ -17,11 +17,13 @@
     }
 
     var ENDPOINT = 'HappyFin/Welcome';
+    var LIMIT_ENDPOINT = 'HappyFin/StreamLimit/Notice';   // the "we are full" screen of the stream limit
     var STYLE_ID = 'happyfin-welcome-style';
     var ROOT_CLASS = 'happyfin-welcome';
 
     var checkedFor = null;   // user id we already asked the server about
     var failures = 0;
+    var noticeFailures = 0;
     var overlay = null;
 
     // ---------------------------------------------------------------- styling
@@ -73,6 +75,20 @@
         'border-radius:0 var(--jt-radius,.65em) var(--jt-radius,.65em) 0;background:var(--jt-accent-softer,rgba(6,182,212,.07));',
         'color:var(--jt-text,#f5f5f4)}',
         '.happyfin-welcome .hf-text hr{height:1px;margin:1.2em 0;border:0;background:var(--jt-accent-line,rgba(6,182,212,.28))}',
+
+        /* "now watching" list (stream limit screen) */
+        '.happyfin-welcome .hf-watch{margin:1.2em 0 0;padding:1em 1.1em;border-radius:var(--jt-radius,.65em);',
+        'border:1px solid var(--jt-accent-line,rgba(6,182,212,.28));background:var(--jt-accent-softer,rgba(6,182,212,.07))}',
+        '.happyfin-welcome .hf-watch-title{margin:0 0 .7em;font-size:.8em;font-weight:700;letter-spacing:.09em;text-transform:uppercase;',
+        'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--jt-accent-2,#22d3ee)}',
+        '.happyfin-welcome .hf-watcher{display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;margin:0 0 .6em}',
+        '.happyfin-welcome .hf-watcher:last-child{margin-bottom:0}',
+        '.happyfin-welcome .hf-avatar{-webkit-box-flex:0;flex:none;width:2.3em;height:2.3em;margin-right:.8em;border-radius:50%;',
+        'display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;-webkit-box-pack:center;justify-content:center;',
+        'font-weight:700;color:#04121a;text-transform:uppercase;background:var(--jt-gradient,linear-gradient(135deg,#22d3ee,#06b6d4))}',
+        '.happyfin-welcome .hf-who{min-width:0}',
+        '.happyfin-welcome .hf-who strong{display:block;color:var(--jt-text,#f5f5f4);word-wrap:break-word}',
+        '.happyfin-welcome .hf-who span{display:block;font-size:.9em;opacity:.8;word-wrap:break-word}',
 
         /* big, full-width pill: easy to hit with a finger, a mouse or a remote */
         '.happyfin-welcome .hf-btn{display:block;width:100%;min-height:3.4em;margin:0;padding:.9em 1.4em;border:0;border-radius:999px;',
@@ -310,6 +326,38 @@
         button.className = 'hf-btn';
         button.textContent = content.button || 'OK';
 
+        // Who is watching (stream limit screen). Built with textContent only: names and titles are user data.
+        if (content.watchers && content.watchers.length) {
+            var box = document.createElement('div');
+            box.className = 'hf-watch';
+            var heading = document.createElement('div');
+            heading.className = 'hf-watch-title';
+            heading.textContent = content.watchersTitle || '';
+            box.appendChild(heading);
+            for (var i = 0; i < content.watchers.length && i < 20; i++) {
+                var w = content.watchers[i];
+                var row = document.createElement('div');
+                row.className = 'hf-watcher';
+                var avatar = document.createElement('div');
+                avatar.className = 'hf-avatar';
+                avatar.textContent = String(w.name || '?').charAt(0);
+                var who = document.createElement('div');
+                who.className = 'hf-who';
+                var name = document.createElement('strong');
+                name.textContent = String(w.name || '');
+                var what = document.createElement('span');
+                what.textContent = [w.title, w.device].filter(function (x) { return !!x; }).join(' \u00b7 ');
+                who.appendChild(name);
+                if (what.textContent) {
+                    who.appendChild(what);
+                }
+                row.appendChild(avatar);
+                row.appendChild(who);
+                box.appendChild(row);
+            }
+            text.appendChild(box);
+        }
+
         card.appendChild(rule);
         if (title.textContent) {
             card.appendChild(title);
@@ -454,6 +502,33 @@
         });
     }
 
+    // Asked every few seconds. Two jobs: (1) tells the server "this device can show the styled screen", so it does not send
+    // a plain pop-up as well; (2) picks up the "we are full" notice when this viewer was just turned away by the stream limit.
+    function checkNotice() {
+        if (overlay) {
+            return;   // the notice is only fetched when it can be shown (it is handed over once)
+        }
+        var c = client();
+        if (!c || noticeFailures >= 5) {
+            return;
+        }
+        var request;
+        try {
+            request = c.ajax({ type: 'GET', url: c.getUrl(LIMIT_ENDPOINT, { lang: language() }), dataType: 'json' });
+        } catch (e) {
+            noticeFailures++;
+            return;
+        }
+        request.then(function (data) {
+            noticeFailures = 0;
+            if (data && data.show) {
+                show({ title: data.title, text: data.text, button: data.button, watchers: data.watchers, watchersTitle: data.watchersTitle }, false);
+            }
+        }, function () {
+            noticeFailures++;
+        });
+    }
+
     // ---------------------------------------------------------------- public API (used by the settings page preview)
 
     window.HappyFinWelcome = {
@@ -464,7 +539,8 @@
             var c = window.ApiClient;
             var done = function (name) {
                 var fill = function (s) { return String(s || '').split('{name}').join(name || ''); };
-                show({ title: fill(content.title), text: fill(content.text), button: content.button }, false);
+                show({ title: fill(content.title), text: fill(content.text), button: content.button,
+                    watchers: content.watchers, watchersTitle: content.watchersTitle }, false);
             };
             try {
                 Promise.resolve(c && c.getCurrentUser ? c.getCurrentUser() : null).then(function (u) {
@@ -477,5 +553,6 @@
     };
 
     setInterval(check, 2000);
+    setInterval(checkNotice, 3000);
     setTimeout(check, 500);
 })();

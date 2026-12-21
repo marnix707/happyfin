@@ -266,4 +266,57 @@ public class StreamLimitEnforcerTests
         Assert.Equal(EnforcementAction.Stop, r.Action);
         Assert.Equal(1, r.Attempt);
     }
+
+    [Fact]
+    public void A_stream_that_cannot_be_controlled_burns_no_attempts_and_is_reported_once()
+    {
+        var e = StartedInOrder("a", "b");
+        var now = Later;
+        var loose = new[] { Ext("a"), new ActiveStream("b", true, CanStop: false) };
+
+        Assert.Equal(EnforcementAction.NotControllable, e.Evaluate(loose, 1, false, now).Action);
+        for (var i = 0; i < 20; i++)   // way more than MaxStopAttempts checks
+        {
+            now = now.AddSeconds(5);
+            Assert.Equal(EnforcementAction.None, e.Evaluate(loose, 1, false, now).Action);
+        }
+
+        // as soon as it can be controlled: a normal first attempt (not "given up", not "pending")
+        var r = e.Evaluate([Ext("a"), Ext("b")], 1, false, now.AddSeconds(5));
+        Assert.Equal(EnforcementAction.Stop, r.Action);
+        Assert.Equal("b", r.SessionId);
+        Assert.Equal(1, r.Attempt);
+    }
+
+    [Fact]
+    public void An_uncontrollable_newest_stream_never_gets_an_older_innocent_stream_stopped()
+    {
+        var e = StartedInOrder("a", "b");
+        var loose = new[] { Ext("a"), new ActiveStream("b", true, CanStop: false) };
+        for (var i = 0; i < 5; i++)
+        {
+            var r = e.Evaluate(loose, 1, false, Later.AddSeconds(5 * i));
+            Assert.NotEqual("a", r.SessionId);
+        }
+    }
+
+    [Fact]
+    public void Given_up_stream_that_keeps_playing_gets_a_new_round_after_the_give_up_ttl()
+    {
+        var e = StartedInOrder("a", "b");
+        var playing = new[] { Ext("a"), Ext("b") };
+        var now = Later;
+        for (var attempt = 1; attempt <= StreamLimitEnforcer.MaxStopAttempts; attempt++)
+        {
+            Assert.Equal(EnforcementAction.Stop, e.Evaluate(playing, 1, false, now).Action);
+            now = now + StreamLimitEnforcer.PendingStopTtl + TimeSpan.FromSeconds(1);
+        }
+
+        Assert.Equal(EnforcementAction.GiveUp, e.Evaluate(playing, 1, false, now).Action);
+        Assert.Equal(EnforcementAction.None, e.Evaluate(playing, 1, false, now.AddMinutes(1)).Action);   // quiet for a while
+
+        var again = e.Evaluate(playing, 1, false, now + StreamLimitEnforcer.GiveUpTtl + TimeSpan.FromSeconds(1));
+        Assert.Equal(EnforcementAction.Stop, again.Action);
+        Assert.Equal(1, again.Attempt);   // fresh round of attempts
+    }
 }

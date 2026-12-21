@@ -56,6 +56,14 @@ Settings: **Dashboard → Plugins → HappyFin** (also in the sidebar under *Plu
 (RFC1918) are unlimited: they do not count and are never stopped. When an external stream pushes the count over the limit,
 the **newest** external stream first gets a message in its own client and is then stopped. Older streams are left alone.
 
+**The "we are full" screen.** In the Jellyfin web client (and the TV web apps) the turned-away viewer sees the same styled
+card as the welcome message: a short explanation, a list of **who is watching right now** (name, title, device) and a big
+close button. The built-in text (English or Dutch, following the viewer's app) says that it is full and suggests asking the
+host to upgrade their internet; you can type your own text (with the same formatting as the welcome message) and hide the
+list of names. Other apps get a plain pop-up message with the same content. The settings page has a **Preview** button and a
+live **Now watching** overview (admins only) showing, per stream, the IP the plugin sees, outside/local and whether the
+stream can be controlled.
+
 **What counts as local:** `10.0.0.0/8`, `172.16.0.0/12` (including the Docker network), `192.168.0.0/16`, loopback,
 link-local and IPv6 ULA, plus whatever you add under *Extra networks*. Addresses in *Reverse proxy / tunnel addresses*
 (see below) are the exception: they always count as **external**.
@@ -99,7 +107,8 @@ Real clients on your LAN (for example `192.168.x.x`) still count as local.
 | Reverse proxy / tunnel addresses | `100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8` | traffic from these counts as external (Pangolin/Newt, Docker); too broad ranges are rejected |
 | Extra local networks | empty | e.g. `10.8.0.0/24`; ranges broader than /8 (including `0.0.0.0/0`) are rejected and logged, otherwise everything would be "local" |
 | Send message | on | the viewer understands why the stream stops |
-| Message title/text | empty | empty = built-in text in the server language; `{limit}` becomes the limit |
+| Message title/text | empty | empty = built-in text; `{limit}` becomes the limit; formatting as in the welcome message |
+| Show who is watching | on | the turned-away viewer sees names, titles and devices of the other streams |
 
 Built in, not configurable (see `StreamLimitEnforcer.cs`):
 
@@ -108,7 +117,9 @@ Built in, not configurable (see `StreamLimitEnforcer.cs`):
 - **No double stop.** After a stop command the stream does not count for 30 s. Otherwise the next check (the client often
   has not reported stopping yet) sees an excess again and wrongly stops a second, older stream.
 - **At most 3 attempts** per stream. If a client ignores the stop command the plugin gives up with a warning, and never
-  stops an *older* stream instead.
+  stops an *older* stream instead. After 5 minutes a stream that still plays gets a new round of attempts.
+- **No attempts are wasted on a stream that cannot be controlled.** Right after a page refresh the web client has no
+  websocket yet; the plugin waits (one log line) and stops the stream as soon as it can be controlled.
 - **When in doubt, do not stop.** A session without a readable IP is treated as local.
 
 ### Deliberate choices and limitations
@@ -118,7 +129,8 @@ Built in, not configurable (see `StreamLimitEnforcer.cs`):
 - **Paused streams count.** A paused session keeps its slot. Jellyfin itself stops paused sessions after its inactivity threshold.
 - **"Newest" = most recently started playback.** Starting the next episode counts as a new start.
 - **Only remotely controllable clients can be stopped** (the official clients, connected through a websocket). For others
-  (some DLNA/standalone players) Jellyfin silently swallows the command. The plugin notices, logs a warning and gives up after 3 attempts.
+  (some DLNA/standalone players) Jellyfin silently swallows the command. The plugin notices and logs a warning; it only
+  counts an attempt when a command was really sent.
 
 ## Feature 2: Welcome message
 

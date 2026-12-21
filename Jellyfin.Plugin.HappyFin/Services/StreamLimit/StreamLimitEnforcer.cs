@@ -3,7 +3,9 @@ namespace Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 /// <summary>Eén lopende stream (sessie die iets afspeelt), zoals de enforcer hem ziet.</summary>
 /// <param name="SessionId">Jellyfin-sessie-id.</param>
 /// <param name="IsExternal">True als de client van buiten het lokale netwerk komt.</param>
-public sealed record ActiveStream(string SessionId, bool IsExternal);
+/// <param name="CanStop">False als Jellyfin de sessie nu niet kan besturen (geen websocket/controller, bv. vlak na een
+/// paginaverversing). Een stop-commando wordt dan stilzwijgend ingeslikt, dus we proberen het pas als dit true is.</param>
+public sealed record ActiveStream(string SessionId, bool IsExternal, bool CanStop = true);
 
 /// <summary>Wat de service na een controle moet doen.</summary>
 public enum EnforcementAction
@@ -14,8 +16,14 @@ public enum EnforcementAction
     /// <summary>Stuur <see cref="EnforcementResult.SessionId"/> een melding + stop-commando.</summary>
     Stop,
 
-    /// <summary>Deze stream reageert niet op stoppen; opgeven (eenmalig loggen).</summary>
-    GiveUp
+    /// <summary>Deze stream reageert niet op stoppen; opgeven (eenmalig loggen, na <see cref="StreamLimitEnforcer.GiveUpTtl"/> volgt een nieuwe ronde).</summary>
+    GiveUp,
+
+    /// <summary>
+    /// Deze stream moet gestopt worden, maar de sessie is nu niet bestuurbaar. Er wordt NIETS verbruikt
+    /// (geen poging, geen wachttijd): zodra de sessie bestuurbaar is volgt alsnog de stop. Eenmalig loggen.
+    /// </summary>
+    NotControllable
 }
 
 /// <summary>Uitkomst van één controle.</summary>
@@ -62,11 +70,18 @@ public sealed class StreamLimitEnforcer
     /// </summary>
     public static readonly TimeSpan PendingStopTtl = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Na "opgegeven" proberen we een stream die nog steeds speelt na zoveel tijd opnieuw (nieuwe
+    /// reeks pogingen). Zonder dit kon iemand na drie genegeerde pogingen onbeperkt blijven kijken.
+    /// </summary>
+    public static readonly TimeSpan GiveUpTtl = TimeSpan.FromMinutes(5);
+
     private readonly object _lock = new();
     private readonly Dictionary<string, DateTimeOffset> _startedAt = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DateTimeOffset> _pendingUntil = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _attempts = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _gaveUp = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> _gaveUp = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _notControllableReported = new(StringComparer.Ordinal);
     private readonly HashSet<string> _dryRunReported = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -100,6 +115,7 @@ public sealed class StreamLimitEnforcer
             _pendingUntil.Clear();
             _attempts.Clear();
             _gaveUp.Clear();
+            _notControllableReported.Clear();
             _dryRunReported.Clear();
         }
     }
@@ -124,7 +140,15 @@ public sealed class StreamLimitEnforcer
             PruneUnlocked(_startedAt, playingIds);
             PruneUnlocked(_pendingUntil, playingIds);
             PruneUnlocked(_attempts, playingIds);
-            _gaveUp.IntersectWith(playingIds);
+            PruneUnlocked(_gaveUp, playingIds);
+            _notControllableReported.IntersectWith(playingIds);
+
+            // Opgegeven streams die nog spelen: na GiveUpTtl een nieuwe reeks pogingen.
+            foreach (var old in _gaveUp.Where(kv => kv.Value + GiveUpTtl <= now).Select(kv => kv.Key).ToList())
+            {
+                _gaveUp.Remove(old);
+                _attempts.Remove(old);
+            }
 
             // Een stream die we nog niet kenden (plugin net gestart, gemist event): start = nu.
             foreach (var id in playingIds)
@@ -162,7 +186,7 @@ public sealed class StreamLimitEnforcer
             {
                 var id = stream.SessionId;
 
-                if (_gaveUp.Contains(id))
+                if (_gaveUp.ContainsKey(id))
                 {
                     continue;
                 }
@@ -178,10 +202,23 @@ public sealed class StreamLimitEnforcer
                     continue;
                 }
 
+                // Niet bestuurbaar: niets verbruiken, wel eenmalig melden. Zodra de sessie bestuurbaar is volgt de stop.
+                if (!stream.CanStop)
+                {
+                    if (_notControllableReported.Add(id))
+                    {
+                        return new EnforcementResult(EnforcementAction.NotControllable, id, counted.Count, effectiveLimit, 0);
+                    }
+
+                    continue;
+                }
+
+                _notControllableReported.Remove(id);
+
                 var attempts = _attempts.GetValueOrDefault(id);
                 if (attempts >= MaxStopAttempts)
                 {
-                    _gaveUp.Add(id);
+                    _gaveUp[id] = now;
                     return new EnforcementResult(EnforcementAction.GiveUp, id, counted.Count, effectiveLimit, attempts);
                 }
 
@@ -202,6 +239,7 @@ public sealed class StreamLimitEnforcer
         _pendingUntil.Remove(sessionId);
         _attempts.Remove(sessionId);
         _gaveUp.Remove(sessionId);
+        _notControllableReported.Remove(sessionId);
         _dryRunReported.Remove(sessionId);
     }
 

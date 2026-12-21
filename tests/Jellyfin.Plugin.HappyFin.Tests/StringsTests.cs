@@ -21,7 +21,7 @@ public class StringsTests
     [Fact]
     public void Every_language_has_every_key()
     {
-        foreach (var key in new[] { Strings.StreamLimitMessageHeader, Strings.StreamLimitMessageText, Strings.WelcomeTitle, Strings.WelcomeText, Strings.WelcomeButton })
+        foreach (var key in new[] { Strings.StreamLimitMessageHeader, Strings.StreamLimitMessageText, Strings.StreamLimitMessageTextNoList, Strings.StreamLimitButton, Strings.StreamLimitWatching, Strings.WelcomeTitle, Strings.WelcomeText, Strings.WelcomeButton })
         {
             Assert.NotEqual(Strings.Get(key, "en"), Strings.Get(key, "nl"));
             Assert.Contains("{limit}", Strings.Get(Strings.StreamLimitMessageText, "nl"));

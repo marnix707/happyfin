@@ -82,11 +82,11 @@ public class StreamLimitServiceTests
     }
 
     [Theory]
-    [InlineData("nl", "Streamlimiet bereikt", "Er kijken al 1 mensen")]
-    [InlineData("nl-NL", "Streamlimiet bereikt", "Er kijken al 1 mensen")]
-    [InlineData("en-US", "Stream limit reached", "1 people are already watching")]
-    [InlineData("de-DE", "Stream limit reached", "1 people are already watching")]   // unsupported -> English
-    [InlineData(null, "Stream limit reached", "1 people are already watching")]
+    [InlineData("nl", "Helaas, het is vol", "Joh, deze mensen zijn nu aan het kijken")]
+    [InlineData("nl-NL", "Helaas, het is vol", "Joh, deze mensen zijn nu aan het kijken")]
+    [InlineData("en-US", "Sorry, we're full", "These people are watching right now")]
+    [InlineData("de-DE", "Sorry, we're full", "These people are watching right now")]   // unsupported -> English
+    [InlineData(null, "Sorry, we're full", "These people are watching right now")]
     public async Task Default_notification_follows_the_server_language(string? culture, string header, string textStart)
     {
         var m = await NotificationFor(culture);
@@ -100,7 +100,8 @@ public class StreamLimitServiceTests
     {
         var m = await NotificationFor("nl", c => { c.StreamLimitMessageHeader = "Custom header"; c.StreamLimitMessageText = "Max {limit} please"; });
         Assert.Equal("Custom header", m.Header);
-        Assert.Equal("Max 1 please", m.Text);
+        Assert.StartsWith("Max 1 please", m.Text);
+        Assert.Contains("\u2022 user-a \u2014 Movie a", m.Text);   // plain pop-up: the list of watchers is added below the text
     }
 
     [Fact]
@@ -231,11 +232,11 @@ public class StreamLimitServiceTests
         var log = new ListLogger<StreamLimitService>();
         var service = new StreamLimitService(manager, log, () => ActiveConfig(1));
         await StartInOrder(service, fake);
-        await WaitFor(() => log.Entries.Any(e => e.Message.Contains("does not support remote control")));
+        await WaitFor(() => log.Entries.Any(e => e.Message.Contains("cannot be controlled right now")));
         await service.StopAsync(CancellationToken.None);
 
         Assert.Empty(fake.SentSnapshot());
-        Assert.Contains(log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("does not support remote control"));
+        Assert.Contains(log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("cannot be controlled right now"));
     }
 
     [Fact]
@@ -336,6 +337,76 @@ public class StreamLimitServiceTests
     /// Start de service en laat de sessies één voor één binnenkomen, zoals in het echt:
     /// eerst staat er niemand te kijken, dan start a, dan b, dan c.
     /// </summary>
+    [Fact]
+    public async Task A_stream_without_control_is_stopped_as_soon_as_it_becomes_controllable_and_no_attempts_are_burned()
+    {
+        // The reported bug: right after a page refresh the session has no controller yet. Every check used to burn
+        // an attempt, and after three the stream was left alone for good.
+        var (manager, fake) = SessionManagerFake.Create();
+        fake.SessionList.Add(Make(manager, "a", External1));
+        var loose = Make(manager, "b", External2, controllable: false);
+        fake.SessionList.Add(loose);
+        var log = new ListLogger<StreamLimitService>();
+        var service = new StreamLimitService(manager, log, () => ActiveConfig(1));
+        await StartInOrder(service, fake);
+
+        for (var i = 0; i < 6; i++)
+        {
+            await Eval(service);   // many checks while the session cannot be controlled
+        }
+
+        Assert.Empty(fake.SentSnapshot());
+        Assert.Single(log.Entries, e => e.Message.Contains("cannot be controlled right now"));   // logged once, not every check
+
+        loose.AddController(ControllerFake.Create());
+        loose.Capabilities = new ClientCapabilities { SupportsMediaControl = true };
+        await Eval(service);
+
+        var sent = fake.SentSnapshot();
+        Assert.Equal(["message", "playstate"], sent.Select(c => c.Kind).ToArray());
+        Assert.All(sent, c => Assert.Equal("b", c.TargetSessionId));
+        Assert.Contains(log.Entries, e => e.Message.Contains("attempt 1/"));   // the first real attempt
+        await service.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task A_device_that_runs_the_web_script_gets_the_styled_notice_instead_of_a_plain_message()
+    {
+        var (manager, fake) = SessionManagerFake.Create();
+        var a = Make(manager, "a", External1);
+        var b = Make(manager, "b", External2);
+        fake.SessionList.Add(a);
+        fake.SessionList.Add(b);
+        var notices = new StreamLimitNoticeStore();
+        var service = new StreamLimitService(manager, new ListLogger<StreamLimitService>(), () => ActiveConfig(1), null, notices);
+        var key = StreamLimitNoticeStore.Key(b.UserId, b.DeviceId);
+        notices.NotePoll(key, DateTimeOffset.UtcNow);   // the script on b's device asked recently
+        await StartInOrder(service, fake);
+        await WaitFor(() => fake.SentSnapshot().Any(c => c.Kind == "playstate"));
+        await service.StopAsync(CancellationToken.None);
+
+        Assert.DoesNotContain(fake.SentSnapshot(), c => c.Kind == "message");   // no duplicate plain pop-up
+        var notice = notices.Take(key, DateTimeOffset.UtcNow);
+        Assert.NotNull(notice);
+        Assert.Equal(1, notice!.Limit);
+        var watcher = Assert.Single(notice.Watchers);
+        Assert.Equal(("user-a", "Movie a", "device-a"), (watcher.Name, watcher.Title, watcher.Device));
+        Assert.Null(notices.Take(key, DateTimeOffset.UtcNow));   // handed over once
+    }
+
+    [Fact]
+    public async Task Live_overview_lists_what_plays_with_extern_local_and_control()
+    {
+        var (service, fake, _, _) = Build(ActiveConfig(2), ("a", External1), ("l", Lan));
+        var snapshot = service.GetSnapshot();
+        Assert.True(snapshot.Enabled);
+        Assert.Equal(2, snapshot.Limit);
+        Assert.Equal(1, snapshot.External);
+        Assert.Equal([("user-a", true), ("user-l", false)], snapshot.Rows.Select(r => (r.User, r.External)).OrderBy(x => x.Item1).ToArray());
+        Assert.All(snapshot.Rows, r => Assert.True(r.Controllable));
+        await service.StopAsync(CancellationToken.None);
+    }
+
     private static async Task StartInOrder(StreamLimitService service, SessionManagerFake fake)
     {
         var all = fake.SessionList.ToList();

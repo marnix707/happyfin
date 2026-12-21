@@ -32,6 +32,7 @@ public sealed class StreamLimitService : BackgroundService
     private readonly Func<PluginConfiguration?> _getConfig;
     private readonly Func<string?> _getCulture;
     private readonly StreamLimitEnforcer _enforcer = new();
+    private readonly StreamLimitNoticeStore _notices;
 
     // Capaciteit 1 + DropWrite: tien events vlak na elkaar leiden tot één extra controle.
     private readonly Channel<bool> _wake = Channel.CreateBounded<bool>(
@@ -47,12 +48,14 @@ public sealed class StreamLimitService : BackgroundService
     public StreamLimitService(
         ISessionManager sessionManager,
         ILogger<StreamLimitService> logger,
-        IServerConfigurationManager serverConfiguration)
+        IServerConfigurationManager serverConfiguration,
+        StreamLimitNoticeStore notices)
         : this(
             sessionManager,
             logger,
             () => Plugin.Instance?.Configuration,
-            () => serverConfiguration.Configuration.UICulture)
+            () => serverConfiguration.Configuration.UICulture,
+            notices)
     {
     }
 
@@ -64,8 +67,10 @@ public sealed class StreamLimitService : BackgroundService
         ISessionManager sessionManager,
         ILogger<StreamLimitService> logger,
         Func<PluginConfiguration?> getConfig,
-        Func<string?>? getCulture = null)
+        Func<string?>? getCulture = null,
+        StreamLimitNoticeStore? notices = null)
     {
+        _notices = notices ?? new StreamLimitNoticeStore();
         _getCulture = getCulture ?? (() => null);
         _sessionManager = sessionManager;
         _logger = logger;
@@ -248,7 +253,7 @@ public sealed class StreamLimitService : BackgroundService
                 continue;
             }
 
-            playing.Add(new ActiveStream(session.Id, Classify(session, classifier).IsExternal));
+            playing.Add(new ActiveStream(session.Id, Classify(session, classifier).IsExternal, session.SupportsRemoteControl));
         }
 
         var result = _enforcer.Evaluate(playing, effectiveLimit, config.StreamLimitDryRun, DateTimeOffset.UtcNow);
@@ -256,13 +261,26 @@ public sealed class StreamLimitService : BackgroundService
         switch (result.Action)
         {
             case EnforcementAction.Stop when sessionsById.TryGetValue(result.SessionId!, out var target):
-                await StopStreamAsync(target, result, config, cancellationToken).ConfigureAwait(false);
+                var watchers = sessionsById.Values
+                    .Where(s => s.Id != target.Id && Classify(s, classifier).IsExternal)
+                    .Select(ToWatcher)
+                    .ToList();
+                await StopStreamAsync(target, result, config, watchers, cancellationToken).ConfigureAwait(false);
+                break;
+
+            case EnforcementAction.NotControllable when sessionsById.TryGetValue(result.SessionId!, out var loose):
+                _logger.LogWarning(
+                    "Stream limit: {Count} external streams > limit {Limit}, but this stream cannot be controlled right now (no websocket / remote control yet). It is stopped as soon as it can be: {Stream}.",
+                    result.CountedExternalStreams,
+                    result.Limit,
+                    Describe(loose));
                 break;
 
             case EnforcementAction.GiveUp when sessionsById.TryGetValue(result.SessionId!, out var stuck):
                 _logger.LogWarning(
-                    "Stream limit: this stream does not respond to stop and is left alone after {Max} attempts: {Stream}.",
+                    "Stream limit: this stream does not respond to stop and is left alone after {Max} attempts (tried again in {Minutes} minutes if it still plays): {Stream}.",
                     StreamLimitEnforcer.MaxStopAttempts,
+                    (int)StreamLimitEnforcer.GiveUpTtl.TotalMinutes,
                     Describe(stuck));
                 break;
         }
@@ -272,6 +290,7 @@ public sealed class StreamLimitService : BackgroundService
         SessionInfo session,
         EnforcementResult result,
         PluginConfiguration config,
+        IReadOnlyList<WatcherInfo> watchers,
         CancellationToken cancellationToken)
     {
         var description = Describe(session);
@@ -310,25 +329,24 @@ public sealed class StreamLimitService : BackgroundService
         {
             try
             {
-                // Empty setting = built-in text in the server's UI language; a custom text is sent as is.
-                var culture = _getCulture();
-                var text = string.IsNullOrWhiteSpace(config.StreamLimitMessageText)
-                    ? Strings.Get(Strings.StreamLimitMessageText, culture)
-                    : config.StreamLimitMessageText;
-                var header = string.IsNullOrWhiteSpace(config.StreamLimitMessageHeader)
-                    ? Strings.Get(Strings.StreamLimitMessageHeader, culture)
-                    : config.StreamLimitMessageHeader;
+                var notice = new StreamLimitNotice(result.Limit, watchers, DateTimeOffset.UtcNow);
+                var key = StreamLimitNoticeStore.Key(session.UserId, session.DeviceId);
 
-                await _sessionManager.SendMessageCommand(
-                    session.Id,
-                    session.Id,
-                    new MessageCommand
-                    {
-                        Header = header,
-                        Text = text.Replace("{limit}", result.Limit.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal),
-                        TimeoutMs = MessageTimeoutMs
-                    },
-                    cancellationToken).ConfigureAwait(false);
+                if (_notices.IsPolling(key, notice.Created))
+                {
+                    // This device runs our web script: it shows the styled screen (same look as the welcome message).
+                    _notices.Post(key, notice);
+                }
+                else
+                {
+                    // Any other client: a plain pop-up message in the server's UI language (a custom text is sent as typed).
+                    var (header, text) = StreamLimitNoticeBuilder.ForPlain(notice, config, _getCulture());
+                    await _sessionManager.SendMessageCommand(
+                        session.Id,
+                        session.Id,
+                        new MessageCommand { Header = header, Text = text, TimeoutMs = MessageTimeoutMs },
+                        cancellationToken).ConfigureAwait(false);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -366,6 +384,51 @@ public sealed class StreamLimitService : BackgroundService
         }
 
         return (!classifier.IsLocal(address), address.ToString());
+    }
+
+    private static WatcherInfo ToWatcher(SessionInfo session)
+    {
+        var item = session.NowPlayingItem;
+        var title = item is null
+            ? string.Empty
+            : (string.IsNullOrWhiteSpace(item.SeriesName) ? item.Name : item.SeriesName + " \u2013 " + item.Name) ?? string.Empty;
+        return new WatcherInfo(session.UserName ?? string.Empty, title, session.DeviceName ?? string.Empty);
+    }
+
+    /// <summary>Everything that plays right now, as the plugin sees it (for the live overview on the settings page).</summary>
+    public WatchingSnapshot GetSnapshot()
+    {
+        var config = _getConfig();
+        if (config is null)
+        {
+            return new WatchingSnapshot(false, 0, 0, []);
+        }
+
+        var classifier = GetClassifier(config);
+        var rows = new List<WatchingRow>();
+        foreach (var session in _sessionManager.Sessions)
+        {
+            if (session.NowPlayingItem is null)
+            {
+                continue;
+            }
+
+            var (isExternal, ip) = Classify(session, classifier);
+            rows.Add(new WatchingRow(
+                session.UserName ?? string.Empty,
+                ToWatcher(session).Title,
+                session.Client ?? string.Empty,
+                session.DeviceName ?? string.Empty,
+                ip,
+                isExternal,
+                session.SupportsRemoteControl));
+        }
+
+        return new WatchingSnapshot(
+            config.StreamLimitEnabled,
+            Math.Max(1, config.StreamLimitMaxExternalStreams),
+            rows.Count(r => r.External),
+            rows);
     }
 
     private static string Describe(SessionInfo session) =>

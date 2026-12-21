@@ -55,6 +55,12 @@
     #HappyFinConfigPage .hf-tile.soon { border-style: dashed; cursor: default; opacity: .65; }
     #HappyFinConfigPage .hf-toolbar { margin: .3em 0 .6em; display: flex; flex-wrap: wrap; gap: .3em; align-items: center; }
     #HappyFinConfigPage .hf-actions { display: flex; flex-wrap: wrap; gap: .6em; }
+    #HappyFinConfigPage .hf-live { display: flex; flex-direction: column; gap: .5em; }
+    #HappyFinConfigPage .hf-live-row { display: flex; align-items: center; gap: .8em; padding: .6em .8em; border: 1px solid var(--hf-line); border-radius: 10px; }
+    #HappyFinConfigPage .hf-live-row .who { flex: 1; min-width: 0; }
+    #HappyFinConfigPage .hf-live-row .who span { display: block; opacity: .75; font-size: .9em; overflow-wrap: anywhere; }
+    #HappyFinConfigPage .hf-live-sum { font-weight: 700; margin-bottom: .2em; }
+    #HappyFinConfigPage .hf-pill.ext { background: rgba(6,182,212,.22); color: var(--hf-accent); }
     #HappyFinConfigPage .hf-savebar { position: sticky; bottom: 1em; display: flex; justify-content: flex-end; margin-top: 1.2em; z-index: 5; pointer-events: none; }
     #HappyFinConfigPage .hf-savebar button { pointer-events: auto; min-width: 12em; border-radius: 999px; padding: .9em 2em;
         background: var(--hf-accent); color: #fff; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
@@ -119,6 +125,12 @@
                     </div>
 
                     <div class="hf-group">
+                        <h4 data-i18n="grp.live"></h4>
+                        <div id="StreamLimitLive" class="hf-live"></div>
+                        <div class="fieldDescription" style="margin-top:.6em" data-i18n="live.help"></div>
+                    </div>
+
+                    <div class="hf-group">
                         <h4 data-i18n="grp.switch"></h4>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -175,8 +187,21 @@
                         </div>
                         <div class="inputContainer">
                             <label class="inputLabeled inputLabel" for="StreamLimitMessageText" data-i18n="sl.text"></label>
-                            <input id="StreamLimitMessageText" type="text" is="emby-input" maxlength="300" />
+                            <textarea id="StreamLimitMessageText" is="emby-textarea" class="emby-textarea" rows="5" maxlength="1000"
+                                      style="width: 100%;"></textarea>
                             <div class="fieldDescription" data-i18n="sl.text.help"></div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="StreamLimitShowWatchers" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="sl.watchers"></span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription" data-i18n="sl.watchers.help"></div>
+                        </div>
+                        <div class="hf-actions">
+                            <button id="StreamLimitPreview" is="emby-button" type="button" class="raised emby-button">
+                                <span class="material-icons" aria-hidden="true" style="margin-right:.3em">visibility</span><span data-i18n="wm.preview"></span>
+                            </button>
                         </div>
                     </div>
                   </div>
@@ -315,6 +340,17 @@
                     'pill.new': 'New users',
                     'pill.everyone': 'Everyone',
                     'pill.always': 'Always',
+                    'grp.live': 'Now watching',
+                    'live.help': 'Shows what the plugin sees right now (refreshes every few seconds): who is playing, from which IP, and whether that counts as outside (counts towards the limit) or local. "No control" means Jellyfin cannot stop that stream right now.',
+                    'live.none': 'Nobody is watching right now.',
+                    'live.sum': 'Streams from outside: {n} of {max} allowed',
+                    'live.ext': 'outside',
+                    'live.loc': 'local',
+                    'live.noctl': 'no control',
+                    'live.off': 'The limit is off, so nothing is stopped. This is just the overview.',
+                    'live.err': 'Could not load the overview.',
+                    'sl.watchers': 'Show who is watching on the \u201cwe are full\u201d screen',
+                    'sl.watchers.help': 'The turned-away viewer sees the names, what they watch and on which device, so they understand why it is full. Turn this off if you prefer not to show names.',
                     'sl.title': 'Stream limit',
                     'sl.intro': 'Limits the number of simultaneous streams from <strong>outside</strong> the local network. Local streams (RFC1918) do not count and are never stopped. When the limit is exceeded, the <strong>newest</strong> external stream gets a message and is stopped.',
                     'sl.enabled': 'Enable stream limit',
@@ -354,10 +390,10 @@
                     'sl.extra.help': 'In addition to 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local and IPv6 ULA. Separate with commas. Ranges that are also in the proxy list count as external. Ranges that are too broad (smaller than /8) are rejected and logged.',
                     'sl.notify': 'Send the viewer a message before the stream is stopped',
                     'sl.header': 'Message title',
-                    'sl.header.placeholder': 'Stream limit reached',
+                    'sl.header.placeholder': 'Sorry, we\u2019re full',
                     'sl.text': 'Message text',
-                    'sl.text.placeholder': '{limit} people are already watching from outside the network. Please try again later.',
-                    'sl.text.help': '<code>{limit}</code> is replaced by the configured limit. Leave title and text empty to use the built-in message in the server language (English or Dutch); a text you type is sent as it is.',
+                    'sl.text.placeholder': 'These people are watching right now, so the limit is reached: at most {limit} at a time from outside the network. Please try again later, or ask the host to upgrade their internet.',
+                    'sl.text.help': '<code>{limit}</code> becomes the limit. The same formatting as the welcome message works (<code>**bold**</code>, <code>- bullet</code>, <code>[red]text[/red]</code> \u2026). Leave title and text empty for the built-in message in the language of the viewer\u2019s app (English or Dutch). The list of people watching is added automatically below the text. Other apps (not the web client) get this as a plain pop-up. Check it with Preview.',
                     'sl.proxy': '<strong>Note:</strong> behind a reverse proxy or tunnel (such as Pangolin) the field above makes the limit work out of the box. Check it with a dry run: the log shows the IP that Jellyfin sees for every stream and whether it counts as external or local.',
                     'status.off': 'Status: OFF. Nothing happens.',
                     'status.dry': 'Status: DRY RUN. Log lines only, nothing is stopped.',
@@ -385,6 +421,17 @@
                     'pill.new': 'Nieuwe gebruikers',
                     'pill.everyone': 'Iedereen',
                     'pill.always': 'Altijd',
+                    'grp.live': 'Nu aan het kijken',
+                    'live.help': 'Toont wat de plugin nu ziet (ververst elke paar seconden): wie er afspeelt, vanaf welk IP, en of dat als buiten (telt mee voor de limiet) of lokaal geldt. "Geen besturing" betekent dat Jellyfin die stream nu niet kan stoppen.',
+                    'live.none': 'Er kijkt nu niemand.',
+                    'live.sum': 'Streams van buiten: {n} van maximaal {max}',
+                    'live.ext': 'buiten',
+                    'live.loc': 'lokaal',
+                    'live.noctl': 'geen besturing',
+                    'live.off': 'De limiet staat uit, dus er wordt niets gestopt. Dit is alleen het overzicht.',
+                    'live.err': 'Het overzicht kon niet worden geladen.',
+                    'sl.watchers': 'Toon wie er kijkt op het \u201cvol\u201d-scherm',
+                    'sl.watchers.help': 'De afgewezen kijker ziet de namen, wat ze kijken en op welk apparaat, zodat duidelijk is waarom het vol is. Zet dit uit als je liever geen namen toont.',
                     'sl.title': 'Streamlimiet',
                     'sl.intro': 'Beperkt het aantal gelijktijdige streams van <strong>buiten</strong> het lokale netwerk. Lokale streams (RFC1918) tellen niet mee en worden nooit gestopt. Bij overschrijding krijgt de <strong>nieuwste</strong> externe stream een melding en wordt hij gestopt.',
                     'sl.enabled': 'Streamlimiet inschakelen',
@@ -424,10 +471,10 @@
                     'sl.extra.help': 'Naast 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local en IPv6 ULA. Gescheiden door komma\u2019s. Ranges die ook in de proxylijst staan, tellen als extern. Te brede ranges (kleiner dan /8) worden geweigerd en gelogd.',
                     'sl.notify': 'Kijker een melding sturen voordat de stream stopt',
                     'sl.header': 'Titel van de melding',
-                    'sl.header.placeholder': 'Streamlimiet bereikt',
+                    'sl.header.placeholder': 'Helaas, het is vol',
                     'sl.text': 'Tekst van de melding',
-                    'sl.text.placeholder': 'Er kijken al {limit} mensen van buiten het netwerk mee. Probeer het later opnieuw.',
-                    'sl.text.help': '<code>{limit}</code> wordt vervangen door de ingestelde limiet. Laat titel en tekst leeg voor de ingebouwde melding in de taal van de server (Engels of Nederlands); een tekst die je zelf typt wordt letterlijk verstuurd.',
+                    'sl.text.placeholder': 'Joh, deze mensen zijn nu aan het kijken, dus helaas is het vol (maximaal {limit} tegelijk van buiten het netwerk). Probeer het later nog eens, of vraag aan de host of hij zijn internet wil upgraden.',
+                    'sl.text.help': '<code>{limit}</code> wordt de limiet. Dezelfde opmaak als bij het welkomstbericht werkt hier (<code>**vet**</code>, <code>- opsomming</code>, <code>[red]tekst[/red]</code> \u2026). Laat titel en tekst leeg voor de ingebouwde melding in de taal van de app van de kijker (Engels of Nederlands). De lijst met wie er kijkt wordt automatisch onder de tekst gezet. Andere apps (niet de webclient) krijgen dit als gewone pop-up. Controleer met Voorbeeld.',
                     'sl.proxy': '<strong>Let op:</strong> achter een reverse proxy of tunnel (zoals Pangolin) zorgt het veld hierboven dat de limiet standaard werkt. Controleer dit met proefdraaien: de log toont het IP dat Jellyfin voor elke stream ziet en of het als extern of lokaal telt.',
                     'status.off': 'Status: UIT. Er gebeurt niets.',
                     'status.dry': 'Status: PROEFDRAAIEN. Alleen logregels, er wordt niets gestopt.',
@@ -470,6 +517,7 @@
                 // Empty = built-in message in the server language (shown as placeholder).
                 $('StreamLimitMessageHeader').value = config.StreamLimitMessageHeader || '';
                 $('StreamLimitMessageText').value = config.StreamLimitMessageText || '';
+                $('StreamLimitShowWatchers').checked = config.StreamLimitShowWatchers !== false;
                 updateStreamLimitHint();
             }
 
@@ -485,6 +533,7 @@
                 config.StreamLimitNotifyViewer = $('StreamLimitNotifyViewer').checked;
                 config.StreamLimitMessageHeader = $('StreamLimitMessageHeader').value;
                 config.StreamLimitMessageText = $('StreamLimitMessageText').value;
+                config.StreamLimitShowWatchers = $('StreamLimitShowWatchers').checked;
             }
 
             function updateStreamLimitHint() {
@@ -622,12 +671,76 @@
                 document.head.appendChild(script);
             });
 
+            // Preview of the stream limit screen with example people (loads the same script as the web client).
+            $('StreamLimitPreview').addEventListener('click', function () {
+                function run() {
+                    var text = $('StreamLimitMessageText').value || t('sl.text.placeholder');
+                    window.HappyFinWelcome.preview({
+                        title: $('StreamLimitMessageHeader').value || t('sl.header.placeholder'),
+                        text: text.split('{limit}').join($('StreamLimitMaxExternalStreams').value || '3'),
+                        button: lang === 'nl' ? 'Begrepen' : 'Got it',
+                        watchersTitle: lang === 'nl' ? 'Nu aan het kijken' : 'Now watching',
+                        watchers: $('StreamLimitShowWatchers').checked ? [
+                            { name: 'Alex', title: 'Example Movie (2021)', device: 'Living room TV' },
+                            { name: 'Sam', title: 'Example Show \u2013 Pilot', device: 'Phone' }
+                        ] : []
+                    });
+                }
+                if (window.HappyFinWelcome) { run(); return; }
+                var script = document.createElement('script');
+                script.src = ApiClient.getUrl('HappyFin/Welcome/client.js');
+                script.onload = run;
+                document.head.appendChild(script);
+            });
+
+            // Live overview of who is watching (admin only). Built with textContent: names and titles are user data.
+            var liveTimer = null;
+            function refreshLive() {
+                var box = $('StreamLimitLive');
+                if (!box || page.querySelector('[data-panel=streamlimit]').hidden) { return; }
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/StreamLimit/Status')).then(function (data) {
+                    box.textContent = '';
+                    var sum = document.createElement('div');
+                    sum.className = 'hf-live-sum';
+                    sum.textContent = t('live.sum').replace('{n}', data.external).replace('{max}', data.limit) + (data.enabled ? '' : ' \u2013 ' + t('live.off'));
+                    box.appendChild(sum);
+                    if (!data.rows.length) {
+                        var none = document.createElement('div');
+                        none.className = 'fieldDescription';
+                        none.textContent = t('live.none');
+                        box.appendChild(none);
+                    }
+                    data.rows.forEach(function (r) {
+                        var row = document.createElement('div'); row.className = 'hf-live-row';
+                        var who = document.createElement('div'); who.className = 'who';
+                        var name = document.createElement('strong'); name.textContent = r.user;
+                        var det = document.createElement('span');
+                        det.textContent = [r.title, r.client + (r.device ? ' (' + r.device + ')' : ''), r.ip].filter(Boolean).join(' \u00b7 ');
+                        who.appendChild(name); who.appendChild(det);
+                        var kind = document.createElement('span');
+                        kind.className = 'hf-pill' + (r.external ? ' ext' : '');
+                        kind.textContent = t(r.external ? 'live.ext' : 'live.loc');
+                        row.appendChild(who); row.appendChild(kind);
+                        if (!r.controllable) {
+                            var nc = document.createElement('span'); nc.className = 'hf-pill dry'; nc.textContent = t('live.noctl'); row.appendChild(nc);
+                        }
+                        box.appendChild(row);
+                    });
+                }, function () { box.textContent = t('live.err'); });
+            }
+            page.addEventListener('pageshow', function () {
+                if (liveTimer) { clearInterval(liveTimer); }
+                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); } else { clearInterval(liveTimer); } }, 5000);
+                setTimeout(refreshLive, 300);
+            });
+
             // ---------- Navigation (tabs) ----------
             function showTab(name) {
                 page.querySelectorAll('[data-panel]').forEach(function (el) { el.hidden = el.getAttribute('data-panel') !== name; });
                 page.querySelectorAll('.hf-nav [data-tab]').forEach(function (el) {
                     el.classList.toggle('active', el.getAttribute('data-tab') === name);
                 });
+                if (name === 'streamlimit') { setTimeout(refreshLive, 50); }
             }
             page.querySelectorAll('[data-tab]').forEach(function (el) {
                 el.addEventListener('click', function () { showTab(el.getAttribute('data-tab')); });

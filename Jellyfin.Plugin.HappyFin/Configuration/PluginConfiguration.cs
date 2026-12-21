@@ -59,6 +59,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Tekst van de melding. <c>{limit}</c> wordt de limiet. Leeg = ingebouwde tekst in de taal van de server (en/nl).</summary>
     public string StreamLimitMessageText { get; set; } = string.Empty;
 
+    /// <summary>Show the viewer who is watching (names, titles, devices) on the "we are full" screen.</summary>
+    public bool StreamLimitShowWatchers { get; set; } = true;
+
     // ---------- Feature 2: welcome message ----------
 
     /// <summary>

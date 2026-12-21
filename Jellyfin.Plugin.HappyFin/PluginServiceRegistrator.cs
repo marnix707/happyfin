@@ -16,7 +16,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         // Feature 1: streamlimiet
-        serviceCollection.AddHostedService<StreamLimitService>();
+        serviceCollection.AddSingleton<StreamLimitNoticeStore>();
+        serviceCollection.AddSingleton<StreamLimitService>();   // also injected into the controller (live overview)
+        serviceCollection.AddHostedService(sp => sp.GetRequiredService<StreamLimitService>());
 
         // Feature 2: welcome message (state + API + web client script)
         serviceCollection.AddSingleton<WelcomeService>();
