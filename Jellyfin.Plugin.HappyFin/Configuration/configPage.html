@@ -115,6 +115,28 @@
                      Overview: one tile per feature with its status. Add a tile per new feature.
                      ============================================================ -->
                 <section data-panel="overview">
+                    <div class="hf-card" id="OvLive">
+                        <div class="hf-card-head">
+                            <span class="material-icons" aria-hidden="true">monitor_heart</span>
+                            <div class="hf-grow"><h3 data-i18n="ov.live.title"></h3><p data-i18n="ov.live.intro"></p></div>
+                        </div>
+                        <div class="hf-group">
+                            <div class="hf-stats">
+                                <div class="hf-stat"><div class="num" id="OvNumAccounts">-</div><div class="lbl" data-i18n="st.users"></div></div>
+                                <div class="hf-stat"><div class="num" id="OvNumOnline">-</div><div class="lbl" data-i18n="st.online"></div></div>
+                                <div class="hf-stat"><div class="num" id="OvNumWatching">-</div><div class="lbl" data-i18n="st.watching"></div></div>
+                                <div class="hf-stat"><div class="num" id="OvNumOutside">-</div><div class="lbl" data-i18n="ov.live.outside"></div></div>
+                            </div>
+                        </div>
+                        <div class="hf-group">
+                            <h4 data-i18n="ov.live.attention"></h4>
+                            <div id="OvAttention"></div>
+                        </div>
+                        <div class="hf-group">
+                            <h4 data-i18n="ov.live.watching"></h4>
+                            <div id="OvWatching"></div>
+                        </div>
+                    </div>
                     <div class="hf-tiles">
                         <button type="button" class="hf-tile" data-goto="streamlimit">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">speed</span><span data-i18n="sl.title"></span></span><span id="OvStreamLimit" class="hf-pill"></span></span>
@@ -637,6 +659,20 @@
                     'st.reset.confirm': 'Delete all collected statistics? This cannot be undone.',
                     'st.reset.done': 'All statistics were deleted.',
                     'st.off': 'Off',
+                    'ov.live.title': 'Right now',
+                    'ov.live.intro': 'Everything that needs your attention and what is happening on the server, refreshed every few seconds.',
+                    'ov.live.outside': 'Streams from outside',
+                    'ov.live.attention': 'Needs attention',
+                    'ov.live.watching': 'Now watching',
+                    'ov.live.calm': 'All quiet: nothing needs your attention.',
+                    'ov.live.nobody': 'Nobody is watching right now.',
+                    'ov.live.share': 'Possible account sharing: {user} ({level}, {n} addresses)',
+                    'ov.live.inactive': '{n} account(s) inactive for {days}+ days: {names}',
+                    'ov.live.full': 'The stream limit is full ({n} of {max}): new outside streams are turned away.',
+                    'ov.live.ann': 'A server announcement is active ({kind}).',
+                    'ov.live.proxy': 'Outside sessions all come from your proxy, so account sharing cannot be detected.',
+                    'ov.live.dry': 'The stream limit is in dry run: it only logs.',
+                    'ov.live.err': 'Could not load everything.',
                     'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
                     'ac.title': 'Accounts',
                     'ac.intro': 'Shows <strong>hints</strong> for account sharing and a list of accounts that have not been active for a long time. It only reports: nothing is ever blocked, disabled or deleted.',
@@ -811,6 +847,20 @@
                     'st.reset.confirm': 'Alle verzamelde statistieken verwijderen? Dit kan niet ongedaan worden gemaakt.',
                     'st.reset.done': 'Alle statistieken zijn verwijderd.',
                     'st.off': 'Uit',
+                    'ov.live.title': 'Nu',
+                    'ov.live.intro': 'Alles wat je aandacht nodig heeft en wat er nu op de server gebeurt, ververst elke paar seconden.',
+                    'ov.live.outside': 'Streams van buiten',
+                    'ov.live.attention': 'Aandachtspunten',
+                    'ov.live.watching': 'Nu aan het kijken',
+                    'ov.live.calm': 'Alles rustig: niets vraagt je aandacht.',
+                    'ov.live.nobody': 'Er kijkt nu niemand.',
+                    'ov.live.share': 'Mogelijk account delen: {user} ({level}, {n} adressen)',
+                    'ov.live.inactive': '{n} account(s) {days}+ dagen inactief: {names}',
+                    'ov.live.full': 'De streamlimiet is vol ({n} van {max}): nieuwe streams van buiten worden geweigerd.',
+                    'ov.live.ann': 'Er staat een serverbericht actief ({kind}).',
+                    'ov.live.proxy': 'Alle externe sessies komen van je proxy, dus account delen kan niet worden opgemerkt.',
+                    'ov.live.dry': 'De streamlimiet staat op proefdraaien: er wordt alleen gelogd.',
+                    'ov.live.err': 'Niet alles kon worden geladen.',
                     'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
                     'ac.title': 'Accounts',
                     'ac.intro': 'Toont <strong>aanwijzingen</strong> voor account delen en een lijst met accounts die lang niet actief waren. Het meldt alleen: er wordt nooit iets geblokkeerd, uitgezet of verwijderd.',
@@ -1162,7 +1212,7 @@
             }
             page.addEventListener('pageshow', function () {
                 if (liveTimer) { clearInterval(liveTimer); }
-                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); refreshStats(); refreshAccounts(); } else { clearInterval(liveTimer); } }, 5000);
+                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); refreshStats(); refreshAccounts(); refreshOverview(); } else { clearInterval(liveTimer); } }, 5000);
                 setTimeout(refreshLive, 300);
                 refreshAnn();
                 refreshStats();
@@ -1355,6 +1405,55 @@
                 ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('HappyFin/Accounts/Sharing') }).then(refreshAccounts, function () { });
             });
 
+            // ---------- Overview: what needs attention + who is watching ----------
+            // Combines the four admin endpoints. Everything from the server goes in via textContent.
+            function ovLine(box, icon, text, cls) {
+                var row = document.createElement('div'); row.className = 'hf-rank-row';
+                var a = document.createElement('span'); a.textContent = text;
+                var b = document.createElement('span'); b.className = 'hf-pill ' + cls; b.textContent = icon;
+                row.appendChild(a); row.appendChild(b); box.appendChild(row);
+            }
+            function refreshOverview() {
+                if (page.querySelector('[data-panel=overview]').hidden) { return; }
+                var get = function (u) { return ApiClient.getJSON(ApiClient.getUrl(u)).then(function (x) { return x; }, function () { return null; }); };
+                Promise.all([get('HappyFin/Statistics'), get('HappyFin/Accounts'), get('HappyFin/StreamLimit/Status'), get('HappyFin/Announcement')]).then(function (r) {
+                    var st = r[0], ac = r[1], sl = r[2], an = r[3];
+                    if (st) { $('OvNumAccounts').textContent = st.users; $('OvNumOnline').textContent = st.online; $('OvNumWatching').textContent = st.watching; }
+                    if (sl) { $('OvNumOutside').textContent = sl.external + (sl.enabled ? ' / ' + sl.limit : ''); }
+                    var box = $('OvAttention'); box.textContent = '';
+                    var n = 0;
+                    if (ac) {
+                        ac.sharing.forEach(function (x) {
+                            n++;
+                            ovLine(box, t(x.level === 'concurrent' ? 'ac.level.concurrent' : 'ac.level.many'),
+                                t('ov.live.share').replace('{user}', x.user).replace('{level}', t(x.level === 'concurrent' ? 'ac.level.concurrent' : 'ac.level.many')).replace('{n}', x.distinctIps),
+                                x.level === 'concurrent' ? 'dry' : 'ext');
+                        });
+                        if (ac.proxyHint) { n++; ovLine(box, '!', t('ov.live.proxy'), 'dry'); }
+                        if (ac.inactive.length) {
+                            n++;
+                            var names = ac.inactive.slice(0, 5).map(function (x) { return x.user; }).join(', ') + (ac.inactive.length > 5 ? ', \u2026' : '');
+                            ovLine(box, String(ac.inactive.length), t('ov.live.inactive').replace('{n}', ac.inactive.length).replace('{days}', ac.inactiveDays).replace('{names}', names), 'ext');
+                        }
+                    }
+                    if (sl && sl.enabled && sl.external >= sl.limit && !$('StreamLimitDryRun').checked) { n++; ovLine(box, '!', t('ov.live.full').replace('{n}', sl.external).replace('{max}', sl.limit), 'dry'); }
+                    if (sl && sl.enabled && $('StreamLimitDryRun').checked) { n++; ovLine(box, 'i', t('ov.live.dry'), 'ext'); }
+                    if (an && an.active) { n++; ovLine(box, '!', t('ov.live.ann').replace('{kind}', t('an.kind.' + an.kind)), 'dry'); }
+                    if (!n) { var calm = document.createElement('div'); calm.className = 'fieldDescription'; calm.textContent = t('ov.live.calm'); box.appendChild(calm); }
+
+                    var wb = $('OvWatching'); wb.textContent = '';
+                    if (sl && sl.rows.length) {
+                        sl.rows.forEach(function (x) {
+                            ovLine(wb, t(x.external ? 'live.ext' : 'live.loc'),
+                                x.user + ' \u00b7 ' + [x.title, x.client + (x.device ? ' (' + x.device + ')' : ''), x.ip].filter(Boolean).join(' \u00b7 '),
+                                x.external ? 'ext' : 'on');
+                        });
+                    } else {
+                        var no = document.createElement('div'); no.className = 'fieldDescription'; no.textContent = t(sl ? 'ov.live.nobody' : 'ov.live.err'); wb.appendChild(no);
+                    }
+                });
+            }
+
             // ---------- Navigation (tabs) ----------
             function showTab(name) {
                 page.querySelectorAll('[data-panel]').forEach(function (el) { el.hidden = el.getAttribute('data-panel') !== name; });
@@ -1365,6 +1464,7 @@
                 if (name === 'announce') { refreshAnn(); }
                 if (name === 'stats') { refreshStats(); }
                 if (name === 'accounts' || name === 'overview') { refreshAccounts(); }
+                if (name === 'overview') { refreshOverview(); }
             }
             page.querySelectorAll('[data-tab]').forEach(function (el) {
                 el.addEventListener('click', function () { showTab(el.getAttribute('data-tab')); });
