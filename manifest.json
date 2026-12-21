@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.2",
+        "changelog": "Welcome message: one visibility drop-down (off, new users, everyone, always)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.2/HappyFin_0.1.1.2.zip",
+        "checksum": "7a79d1e7354be8ed6049adb11070421e",
+        "timestamp": "2026-12-21T00:10:00Z"
+      },
+      {
         "version": "0.1.1.1",
         "changelog": "Welcome message: safe text formatting (titles, colours, lists, quotes) with toolbar",
         "targetAbi": "12.4.0.0",
