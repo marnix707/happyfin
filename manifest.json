@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.7",
+        "changelog": "Statistics: user count, plays and watching time per day",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.7/HappyFin_0.1.1.7.zip",
+        "checksum": "c9d5e44df39e75eea531ed5e330fe462",
+        "timestamp": "2026-12-21T12:18:48Z"
+      },
+      {
         "version": "0.1.1.6",
         "changelog": "Server announcement: \"the server restarts soon\" pop-up with a reason",
         "targetAbi": "12.4.0.0",
