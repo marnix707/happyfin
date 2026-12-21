@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.10",
+        "changelog": "Accounts: follow whether passwords were changed, optional auto-delete",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.10/HappyFin_0.1.1.10.zip",
+        "checksum": "af1661a15a6db9b73dc71ef2e63faac1",
+        "timestamp": "2026-12-21T15:40:24Z"
+      },
+      {
         "version": "0.1.1.9",
         "changelog": "Overview: live \"Right now\" block with alerts and who is watching",
         "targetAbi": "12.4.0.0",
