@@ -76,6 +76,10 @@
     #HappyFinConfigPage .hf-rank-row { display: flex; justify-content: space-between; gap: .8em; padding: .45em 0; border-bottom: 1px solid var(--hf-line); }
     #HappyFinConfigPage .hf-rank-row span:first-child { overflow-wrap: anywhere; }
     #HappyFinConfigPage .hf-rank-row span:last-child { opacity: .75; white-space: nowrap; }
+    #HappyFinConfigPage .hf-rank-row span.hf-rank-val { white-space: normal; text-align: right; margin-left: auto; }
+    #HappyFinConfigPage .hf-rank-row span.hf-pill { align-self: center; }
+    #HappyFinConfigPage .hf-rank-row span.hf-rank-name { flex: 0 1 auto; min-width: 6em; overflow-wrap: anywhere; }
+    #HappyFinConfigPage .hf-rank-row span.hf-rank-val { flex: 1 1 8em; }
     #HappyFinConfigPage .hf-savebar { position: sticky; bottom: 1em; display: flex; justify-content: flex-end; margin-top: 1.2em; z-index: 5; pointer-events: none; }
     #HappyFinConfigPage .hf-savebar button { pointer-events: auto; min-width: 12em; border-radius: 999px; padding: .9em 2em;
         background: var(--hf-accent); color: #fff; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
@@ -102,6 +106,7 @@
                     <button type="button" data-tab="welcome"><span class="material-icons" aria-hidden="true">waving_hand</span><span data-i18n="wm.title"></span></button>
                     <button type="button" data-tab="announce"><span class="material-icons" aria-hidden="true">campaign</span><span data-i18n="an.title"></span></button>
                     <button type="button" data-tab="stats"><span class="material-icons" aria-hidden="true">insights</span><span data-i18n="st.title"></span></button>
+                    <button type="button" data-tab="accounts"><span class="material-icons" aria-hidden="true">manage_accounts</span><span data-i18n="ac.title"></span></button>
                 </nav>
 
                 <div class="hf-main">
@@ -126,6 +131,10 @@
                         <button type="button" class="hf-tile" data-goto="stats">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">insights</span><span data-i18n="st.title"></span></span><span id="OvStats" class="hf-pill"></span></span>
                             <span class="desc" data-i18n="ov.st"></span>
+                        </button>
+                        <button type="button" class="hf-tile" data-goto="accounts">
+                            <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">manage_accounts</span><span data-i18n="ac.title"></span></span><span id="OvAccounts" class="hf-pill"></span></span>
+                            <span class="desc" data-i18n="ov.ac"></span>
                         </button>
                         <div class="hf-tile soon">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">add_circle_outline</span><span data-i18n="ov.soon.title"></span></span></span>
@@ -452,6 +461,66 @@
                   </div>
                 </section>
 
+                <!-- ============================================================
+                     Feature 5: Accounts (account-sharing hints + inactive accounts). REPORT ONLY: nothing is ever
+                     blocked, disabled or deleted. Data from HappyFin/Accounts (admin only).
+                     ============================================================ -->
+                <section data-panel="accounts" id="section-accounts" hidden>
+                  <div class="hf-card">
+                    <div class="hf-card-head">
+                        <span class="material-icons" aria-hidden="true">manage_accounts</span>
+                        <div class="hf-grow"><h3 data-i18n="ac.title"></h3><p data-i18n="ac.intro"></p></div>
+                        <span id="AccountsPill" class="hf-pill"></span>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="ac.grp.sharing"></h4>
+                        <div class="fieldDescription" data-i18n="ac.sharing.help"></div>
+                        <div id="AcProxy" class="hf-callout" hidden data-i18n="ac.proxy"></div>
+                        <div id="AcSharing" class="hf-rank" style="margin-top:.8em"></div>
+                        <div class="hf-actions">
+                            <button id="AcReset" is="emby-button" type="button" class="raised emby-button">
+                                <span class="material-icons" aria-hidden="true" style="margin-right:.3em">delete</span><span data-i18n="ac.reset"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="ac.grp.inactive"></h4>
+                        <div id="AcInactiveHelp" class="fieldDescription"></div>
+                        <div id="AcInactive" class="hf-rank" style="margin-top:.8em"></div>
+                        <div class="fieldDescription" style="margin-top:.8em" data-i18n="ac.inactive.where"></div>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="ac.grp.settings"></h4>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="AccountSharingEnabled" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="ac.enabled"></span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription" data-i18n="ac.enabled.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="AccountSharingIpThreshold" data-i18n="ac.threshold"></label>
+                            <input id="AccountSharingIpThreshold" type="number" is="emby-input" min="2" max="50" />
+                            <div class="fieldDescription" data-i18n="ac.threshold.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="AccountSharingIgnoreUsers" data-i18n="ac.ignore"></label>
+                            <input id="AccountSharingIgnoreUsers" type="text" is="emby-input" />
+                            <div class="fieldDescription" data-i18n="ac.ignore.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="InactiveAccountDays" data-i18n="ac.days"></label>
+                            <input id="InactiveAccountDays" type="number" is="emby-input" min="1" max="3650" />
+                            <div class="fieldDescription" data-i18n="ac.days.help"></div>
+                        </div>
+                        <div class="hf-callout" data-i18n="ac.privacy"></div>
+                    </div>
+                  </div>
+                </section>
+
                 <!-- Next features go here as their own <section data-panel="..."> (plus a nav button and an overview tile). -->
 
                 <div class="hf-savebar">
@@ -568,6 +637,40 @@
                     'st.reset.confirm': 'Delete all collected statistics? This cannot be undone.',
                     'st.reset.done': 'All statistics were deleted.',
                     'st.off': 'Off',
+                    'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
+                    'ac.title': 'Accounts',
+                    'ac.intro': 'Shows <strong>hints</strong> for account sharing and a list of accounts that have not been active for a long time. It only reports: nothing is ever blocked, disabled or deleted.',
+                    'ac.grp.sharing': 'Account sharing',
+                    'ac.sharing.help': 'Only addresses from <strong>outside</strong> your local network count. \u201cPlaying at once\u201d (strong hint): the same account played from two different outside addresses at the same time. \u201cMany addresses\u201d (weak hint): the account came from many different outside addresses within 7 days. People with a phone and a home connection are normal, so use this as a reason to ask, not as proof.',
+                    'ac.proxy': 'Every outside session comes from your reverse proxy / tunnel, so the real addresses are not visible and sharing cannot be detected. Add the proxy under \u201cProxy networks\u201d in Stream limit and check that Jellyfin trusts the forwarded address.',
+                    'ac.sharing.none': 'No signs of account sharing in the last 7 days.',
+                    'ac.level.concurrent': 'Playing at once',
+                    'ac.level.many': 'Many addresses',
+                    'ac.addresses': '{n} addresses',
+                    'ac.times': '{n}\u00d7 at once',
+                    'ac.last': 'last time {date}',
+                    'ac.reset': 'Clear sharing history',
+                    'ac.reset.confirm': 'Clear the collected address history? This cannot be undone.',
+                    'ac.grp.inactive': 'Inactive accounts',
+                    'ac.inactive.help': 'Accounts without activity for {n} days or more (or never used).',
+                    'ac.inactive.none': 'All accounts were active recently.',
+                    'ac.never': 'never used',
+                    'ac.days.ago': '{n} days ago',
+                    'ac.admin': 'admin',
+                    'ac.disabled': 'disabled',
+                    'ac.inactive.where': 'To disable or remove an account, use Dashboard \u2192 Users. The plugin does that never by itself.',
+                    'ac.grp.settings': 'Settings',
+                    'ac.enabled': 'Detect account sharing',
+                    'ac.enabled.help': 'On by default. While it is off no addresses are recorded.',
+                    'ac.threshold': 'Weak hint from this many outside addresses (7 days)',
+                    'ac.threshold.help': 'Default 4. Lower means more reports.',
+                    'ac.ignore': 'Ignore these accounts (comma separated)',
+                    'ac.ignore.help': 'For example your own account or a family account that is used from many places.',
+                    'ac.days': 'Inactive after this many days',
+                    'ac.days.help': 'Default 30.',
+                    'ac.privacy': '<strong>Privacy:</strong> addresses are kept for 14 days in a file in the plugin folder of your server (IPv6 only as a /64 network). Nothing leaves the server and nothing is put on GitHub.',
+                    'ac.pill.ok': 'No hints',
+                    'ac.pill.n': '{n} hint(s)',
                     'st.online.pill': '{n} online',
                     'sl.watchers': 'Show who is watching on the \u201cwe are full\u201d screen',
                     'sl.watchers.help': 'The turned-away viewer sees the names, what they watch and on which device, so they understand why it is full. Turn this off if you prefer not to show names.',
@@ -708,6 +811,40 @@
                     'st.reset.confirm': 'Alle verzamelde statistieken verwijderen? Dit kan niet ongedaan worden gemaakt.',
                     'st.reset.done': 'Alle statistieken zijn verwijderd.',
                     'st.off': 'Uit',
+                    'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
+                    'ac.title': 'Accounts',
+                    'ac.intro': 'Toont <strong>aanwijzingen</strong> voor account delen en een lijst met accounts die lang niet actief waren. Het meldt alleen: er wordt nooit iets geblokkeerd, uitgezet of verwijderd.',
+                    'ac.grp.sharing': 'Account delen',
+                    'ac.sharing.help': 'Alleen adressen van <strong>buiten</strong> je lokale netwerk tellen. \u201cTegelijk aan het kijken\u201d (sterke aanwijzing): hetzelfde account speelde tegelijk af vanaf twee verschillende buitenadressen. \u201cVeel adressen\u201d (zwakke aanwijzing): het account kwam binnen 7 dagen van veel verschillende buitenadressen. Mensen met een telefoon en een thuisverbinding zijn normaal, gebruik dit dus als reden om te vragen, niet als bewijs.',
+                    'ac.proxy': 'Elke externe sessie komt van je reverse proxy / tunnel, dus de echte adressen zijn niet zichtbaar en delen kan niet worden opgemerkt. Voeg de proxy toe bij \u201cProxynetwerken\u201d in Streamlimiet en controleer dat Jellyfin het doorgegeven adres vertrouwt.',
+                    'ac.sharing.none': 'Geen tekenen van account delen in de laatste 7 dagen.',
+                    'ac.level.concurrent': 'Tegelijk aan het kijken',
+                    'ac.level.many': 'Veel adressen',
+                    'ac.addresses': '{n} adressen',
+                    'ac.times': '{n}\u00d7 tegelijk',
+                    'ac.last': 'laatst {date}',
+                    'ac.reset': 'Deelgeschiedenis wissen',
+                    'ac.reset.confirm': 'De verzamelde adresgeschiedenis wissen? Dit kan niet ongedaan worden gemaakt.',
+                    'ac.grp.inactive': 'Inactieve accounts',
+                    'ac.inactive.help': 'Accounts zonder activiteit gedurende {n} dagen of langer (of nooit gebruikt).',
+                    'ac.inactive.none': 'Alle accounts waren recent actief.',
+                    'ac.never': 'nooit gebruikt',
+                    'ac.days.ago': '{n} dagen geleden',
+                    'ac.admin': 'admin',
+                    'ac.disabled': 'uitgezet',
+                    'ac.inactive.where': 'Een account uitzetten of verwijderen doe je via Dashboard \u2192 Gebruikers. De plugin doet dat nooit zelf.',
+                    'ac.grp.settings': 'Instellingen',
+                    'ac.enabled': 'Account delen opsporen',
+                    'ac.enabled.help': 'Standaard aan. Zolang dit uit staat worden er geen adressen vastgelegd.',
+                    'ac.threshold': 'Zwakke aanwijzing vanaf zoveel buitenadressen (7 dagen)',
+                    'ac.threshold.help': 'Standaard 4. Lager betekent meer meldingen.',
+                    'ac.ignore': 'Deze accounts negeren (kommagescheiden)',
+                    'ac.ignore.help': 'Bijvoorbeeld je eigen account of een gezinsaccount dat op veel plekken gebruikt wordt.',
+                    'ac.days': 'Inactief na zoveel dagen',
+                    'ac.days.help': 'Standaard 30.',
+                    'ac.privacy': '<strong>Privacy:</strong> adressen worden 14 dagen bewaard in een bestand in de pluginmap op je server (IPv6 alleen als /64-netwerk). Niets verlaat de server en niets komt op GitHub.',
+                    'ac.pill.ok': 'Geen aanwijzingen',
+                    'ac.pill.n': '{n} aanwijzing(en)',
                     'st.online.pill': '{n} online',
                     'sl.watchers': 'Toon wie er kijkt op het \u201cvol\u201d-scherm',
                     'sl.watchers.help': 'De afgewezen kijker ziet de namen, wat ze kijken en op welk apparaat, zodat duidelijk is waarom het vol is. Zet dit uit als je liever geen namen toont.',
@@ -799,6 +936,10 @@
                 $('StreamLimitShowWatchers').checked = config.StreamLimitShowWatchers !== false;
                 $('AnnouncementsEnabled').checked = config.AnnouncementsEnabled !== false;
                 $('StatisticsEnabled').checked = config.StatisticsEnabled !== false;
+                $('AccountSharingEnabled').checked = config.AccountSharingEnabled !== false;
+                $('AccountSharingIpThreshold').value = config.AccountSharingIpThreshold || 4;
+                $('AccountSharingIgnoreUsers').value = config.AccountSharingIgnoreUsers || '';
+                $('InactiveAccountDays').value = config.InactiveAccountDays || 30;
                 updateStreamLimitHint();
             }
 
@@ -817,6 +958,14 @@
                 config.StreamLimitShowWatchers = $('StreamLimitShowWatchers').checked;
                 config.AnnouncementsEnabled = $('AnnouncementsEnabled').checked;
                 config.StatisticsEnabled = $('StatisticsEnabled').checked;
+                var thr = parseInt($('AccountSharingIpThreshold').value, 10);
+                var days = parseInt($('InactiveAccountDays').value, 10);
+                config.AccountSharingEnabled = $('AccountSharingEnabled').checked;
+                config.AccountSharingIpThreshold = (isNaN(thr) || thr < 2) ? 2 : Math.min(thr, 50);
+                config.AccountSharingIgnoreUsers = $('AccountSharingIgnoreUsers').value.trim();
+                config.InactiveAccountDays = (isNaN(days) || days < 1) ? 1 : Math.min(days, 3650);
+                $('AccountSharingIpThreshold').value = config.AccountSharingIpThreshold;
+                $('InactiveAccountDays').value = config.InactiveAccountDays;
             }
 
             function updateStreamLimitHint() {
@@ -1013,7 +1162,7 @@
             }
             page.addEventListener('pageshow', function () {
                 if (liveTimer) { clearInterval(liveTimer); }
-                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); refreshStats(); } else { clearInterval(liveTimer); } }, 5000);
+                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); refreshStats(); refreshAccounts(); } else { clearInterval(liveTimer); } }, 5000);
                 setTimeout(refreshLive, 300);
                 refreshAnn();
                 refreshStats();
@@ -1150,6 +1299,62 @@
                 }, function () { });
             });
 
+            // ---------- Feature 5: Accounts ----------
+            // All texts from the server (user names, addresses) go in via textContent only.
+            function acRow(parent, name, badges, detail) {
+                var row = document.createElement('div'); row.className = 'hf-rank-row';
+                var n = document.createElement('span'); n.className = 'hf-rank-name'; n.textContent = name; row.appendChild(n);
+                badges.forEach(function (b) {
+                    var p = document.createElement('span'); p.className = 'hf-pill' + (b.cls ? ' ' + b.cls : ''); p.textContent = b.text;
+                    p.style.marginLeft = '.5em'; row.appendChild(p);
+                });
+                var d = document.createElement('span'); d.className = 'hf-rank-val'; d.textContent = detail; row.appendChild(d);
+                parent.appendChild(row);
+            }
+            function refreshAccounts() {
+                if (page.querySelector('[data-panel=accounts]').hidden && page.querySelector('[data-panel=overview]').hidden) { return; }
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Accounts')).then(function (a) {
+                    var n = a.sharing.length;
+                    [$('AccountsPill'), $('OvAccounts')].forEach(function (el) {
+                        el.className = 'hf-pill' + (!a.sharingEnabled ? '' : (n ? ' dry' : ' on'));
+                        el.textContent = !a.sharingEnabled ? t('pill.off') : (n ? t('ac.pill.n').replace('{n}', n) : t('ac.pill.ok'));
+                    });
+                    $('AcProxy').hidden = !a.proxyHint;
+                    var sh = $('AcSharing'); sh.textContent = '';
+                    if (!n) {
+                        var none = document.createElement('div'); none.className = 'fieldDescription'; none.textContent = t('ac.sharing.none'); sh.appendChild(none);
+                    }
+                    a.sharing.forEach(function (r) {
+                        var strong = r.level === 'concurrent';
+                        var detail = t('ac.addresses').replace('{n}', r.distinctIps);
+                        if (r.concurrentCount) { detail += ' \u00b7 ' + t('ac.times').replace('{n}', r.concurrentCount); }
+                        if (r.lastConcurrent) { detail += ' \u00b7 ' + t('ac.last').replace('{date}', new Date(r.lastConcurrent).toLocaleString()); }
+                        acRow(sh, r.user, [{ cls: strong ? 'dry' : 'ext', text: t(strong ? 'ac.level.concurrent' : 'ac.level.many') }], detail);
+                        if (r.lastConcurrentIps && r.lastConcurrentIps.length) {
+                            var ips = document.createElement('div'); ips.className = 'fieldDescription'; ips.style.margin = '0 0 .6em .4em';
+                            ips.textContent = r.lastConcurrentIps.join(', '); sh.appendChild(ips);
+                        }
+                    });
+                    $('AcInactiveHelp').textContent = t('ac.inactive.help').replace('{n}', a.inactiveDays);
+                    var inv = $('AcInactive'); inv.textContent = '';
+                    if (!a.inactive.length) {
+                        var ok = document.createElement('div'); ok.className = 'fieldDescription'; ok.textContent = t('ac.inactive.none'); inv.appendChild(ok);
+                    }
+                    a.inactive.forEach(function (r) {
+                        var badges = [];
+                        if (r.admin) { badges.push({ cls: 'ext', text: t('ac.admin') }); }
+                        if (r.disabled) { badges.push({ cls: '', text: t('ac.disabled') }); }
+                        var when = r.daysAgo === null ? t('ac.never') : t('ac.days.ago').replace('{n}', r.daysAgo);
+                        if (r.lastActive) { when += ' \u00b7 ' + new Date(r.lastActive).toLocaleDateString(); }
+                        acRow(inv, r.user, badges, when);
+                    });
+                }, function () { });
+            }
+            $('AcReset').addEventListener('click', function () {
+                if (!window.confirm(t('ac.reset.confirm'))) { return; }
+                ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('HappyFin/Accounts/Sharing') }).then(refreshAccounts, function () { });
+            });
+
             // ---------- Navigation (tabs) ----------
             function showTab(name) {
                 page.querySelectorAll('[data-panel]').forEach(function (el) { el.hidden = el.getAttribute('data-panel') !== name; });
@@ -1159,6 +1364,7 @@
                 if (name === 'streamlimit') { setTimeout(refreshLive, 50); }
                 if (name === 'announce') { refreshAnn(); }
                 if (name === 'stats') { refreshStats(); }
+                if (name === 'accounts' || name === 'overview') { refreshAccounts(); }
             }
             page.querySelectorAll('[data-tab]').forEach(function (el) {
                 el.addEventListener('click', function () { showTab(el.getAttribute('data-tab')); });

@@ -108,4 +108,20 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Count users, plays and watch time (saved locally, 90 days). On by default; it only reads, it never changes anything.</summary>
     public bool StatisticsEnabled { get; set; } = true;
+
+    // ------------------------------------------------------------------
+    // Feature 5: accounts  (Services/Accounts/)
+    // ------------------------------------------------------------------
+
+    /// <summary>Point out accounts that look shared. Reports only; nothing is blocked.</summary>
+    public bool AccountSharingEnabled { get; set; } = true;
+
+    /// <summary>An account is listed as "many addresses" when it was used from at least this many outside addresses in 7 days (minimum 2).</summary>
+    public int AccountSharingIpThreshold { get; set; } = 4;
+
+    /// <summary>User names that are never reported (comma separated), for example yourself.</summary>
+    public string AccountSharingIgnoreUsers { get; set; } = string.Empty;
+
+    /// <summary>Accounts without activity for at least this many days are listed as inactive.</summary>
+    public int InactiveAccountDays { get; set; } = 30;
 }

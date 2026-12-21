@@ -14,7 +14,7 @@ the dashboard, one section per feature. The plugin UI is available in **English 
 | 2 | Welcome message | **done** |
 | 3 | Server announcement ("the server restarts soon") | **done** |
 | 4 | User count / statistics | **done** |
-| 5 | Self-registration with invite codes | planned |
+| 5 | Accounts: account-sharing hints and inactive accounts | **done** |
 
 ## Install via the plugin repository (recommended, with updates)
 
@@ -217,6 +217,27 @@ are credited. It is read-only: it never changes sessions or users.
 **Privacy.** Only totals per day are kept (plays and watching time per person and per title, plus the day's peaks), for 90
 days, in `HappyFin.statistics.json` in the plugin configuration folder of your server. Nothing leaves the server and nothing
 is committed to the repository. *Delete all statistics* wipes the file; *Collect statistics* switches counting off.
+
+## Feature 5: Accounts (account sharing and inactive accounts)
+
+**What it does.** The *Accounts* tab (admins only) has two **report-only** lists. The plugin never blocks, disables or deletes
+an account; you do that yourself in Dashboard → Users.
+
+- **Account sharing.** Only addresses from *outside* your local network count (the same classification as the stream limit).
+  *Playing at once* (strong hint): the account played from two different outside addresses at the same time. *Many addresses*
+  (weak hint): the account came from at least N different outside addresses within 7 days (default 4). A new "playing at once"
+  sighting is also logged once as a warning in the Jellyfin log.
+- **Inactive accounts.** Accounts with no activity (or login) for 30 days or more (configurable), plus accounts that were never
+  used. Administrators and disabled accounts are marked.
+
+**Honest limits.** This is a hint, not proof: two people in one household share one address (so that is *not* flagged), one
+person with a phone and a home connection has two addresses, and IPv6 addresses are grouped per /64 network. Behind a reverse
+proxy or tunnel the real addresses are only visible when Jellyfin trusts the forwarded address; if every outside session comes
+from the proxy itself, the tab says so instead of showing nothing. You can ignore accounts (for example your own) by name.
+
+**Privacy.** Addresses are kept for 14 days in `HappyFin.accounts.json` in the plugin configuration folder of your server.
+Nothing leaves the server and nothing is committed to the repository. *Clear sharing history* wipes the file;
+*Detect account sharing* switches recording off.
 
 ## Building
 

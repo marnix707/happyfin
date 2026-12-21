@@ -86,6 +86,19 @@ public sealed class LocalNetworkClassifier
     /// <summary>Entries uit "extra netwerken" die niet geldig waren en genegeerd zijn.</summary>
     public IReadOnlyList<string> InvalidEntries { get; }
 
+    /// <summary>True als het adres in de lijst "reverse proxy / tunneladressen" valt (zo'n adres zegt niets over de echte kijker).</summary>
+    public bool IsProxy(IPAddress address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        var bytes = address.GetAddressBytes();
+        return _proxyRanges.Any(range => range.Contains(bytes));
+    }
+
     /// <summary>True als het adres in een lokaal netwerk valt.</summary>
     public bool IsLocal(IPAddress address)
     {

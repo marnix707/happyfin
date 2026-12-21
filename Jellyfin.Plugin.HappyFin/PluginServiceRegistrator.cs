@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.HappyFin.Services.Accounts;
 using Jellyfin.Plugin.HappyFin.Services.Announcement;
 using Jellyfin.Plugin.HappyFin.Services.Statistics;
 using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
@@ -33,6 +34,10 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         // Feature 4: user count and statistics (counts in the background, saved locally)
         serviceCollection.AddSingleton<StatisticsService>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<StatisticsService>());
+
+        // Feature 5: accounts (sharing hints, inactive accounts); reports only
+        serviceCollection.AddSingleton<AccountsService>();
+        serviceCollection.AddHostedService(sp => sp.GetRequiredService<AccountsService>());
 
         // Next features go here (each its own service in Services/<Name>/).
     }
