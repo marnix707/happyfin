@@ -59,27 +59,32 @@ public sealed class WelcomeService
     public WelcomeDecision Evaluate(Guid userId, string? userName, string? language)
     {
         var config = _getConfig();
-        if (config is null || !config.WelcomeEnabled || userId == Guid.Empty)
+        var mode = config is null ? WelcomeMode.Off : WelcomeModes.Of(config);
+        if (config is null || mode == WelcomeMode.Off || userId == Guid.Empty)
         {
             return new WelcomeDecision(false);
         }
 
         var revision = Math.Max(1, config.WelcomeRevision);
 
-        lock (_lock)
+        // "Always" keeps no state at all: it is shown every time the web client asks.
+        if (mode != WelcomeMode.Always)
         {
-            if (!_store.BaselineDone)
+            lock (_lock)
             {
-                // One time: users that already exist when the feature is first used are not "new".
-                _store.MarkSeen(
-                    config.WelcomeOnlyNewUsers ? _allUserIds() : [],
-                    revision,
-                    completeBaseline: true);
-            }
+                if (!_store.BaselineDone)
+                {
+                    // One time: users that already exist when the feature is first used are not "new".
+                    _store.MarkSeen(
+                        mode == WelcomeMode.NewUsers ? _allUserIds() : [],
+                        revision,
+                        completeBaseline: true);
+                }
 
-            if (_store.SeenRevision(userId) >= revision)
-            {
-                return new WelcomeDecision(false);
+                if (_store.SeenRevision(userId) >= revision)
+                {
+                    return new WelcomeDecision(false);
+                }
             }
         }
 
@@ -98,9 +103,9 @@ public sealed class WelcomeService
     public void Dismiss(Guid userId)
     {
         var config = _getConfig();
-        if (userId == Guid.Empty)
+        if (userId == Guid.Empty || (config is not null && WelcomeModes.Of(config) == WelcomeMode.Always))
         {
-            return;
+            return;   // "Always" never remembers a dismissal
         }
 
         var revision = Math.Max(1, config?.WelcomeRevision ?? 1);

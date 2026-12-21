@@ -57,7 +57,7 @@ public sealed class WebClientInjector : IHostedService
         {
             try
             {
-                var enabled = Plugin.Instance?.Configuration.WelcomeEnabled ?? false;
+                var enabled = Plugin.Instance is { } plugin && WelcomeModes.Of(plugin.Configuration) != WelcomeMode.Off;
                 var path = Path.Combine(_paths.WebPath, "index.html");
                 if (!File.Exists(path))
                 {

@@ -130,10 +130,13 @@ such theme is active. It is off by default.
 - **Easy to hit:** one full-width pill button at the bottom (60 px tall, larger in TV layout), focused automatically, so
   OK/Enter on a remote, a mouse click or a tap closes it. Back/Esc (also the webOS and Tizen Back keys) close it too. Arrow
   keys and Tab cannot move the focus to the app behind it.
-- **Shown until it is closed.** It is only marked as read when the user closes it, not when it is shown, so it is not lost
-  when someone leaves early. It never interrupts video playback.
-- **Who sees it:** by default only users created after the feature was first used (existing users count as welcomed). Untick
-  *Only for new users* to show it to everybody once. *Show to everyone again* raises a revision number and shows it again.
+- **When to show it** (one drop-down): **Off**; **New users, once** (default when switched on: accounts that already exist
+  when the message is first used count as welcomed); **Everyone, once**; or **Always** (every time someone opens the web
+  client or logs in, even after closing it before; good for notices that must not be missed). *Show to everyone again* raises
+  a revision number so the once-only modes show it again.
+- **Shown until it is closed** (once-only modes). It is only marked as read when the user closes it, not when it is shown, so
+  it is not lost when someone leaves early. It never interrupts video playback. In *Always* mode nothing is remembered; it
+  appears once per page load / login, not on every click in the app.
 - **Texts:** empty = built-in text in the language of each viewer's web client (English or Dutch). `{name}` becomes the
   user's name. The settings page has a **Preview** button and a formatting toolbar.
 - **Formatting** (a small, safe Markdown): `# Title`, `## Heading`, `### SMALL CAPS HEADING`, `**bold**`, `*italic*`, `` `code` ``,

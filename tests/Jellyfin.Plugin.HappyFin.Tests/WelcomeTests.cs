@@ -145,6 +145,102 @@ public class WelcomeServiceTests
     }
 }
 
+public class WelcomeVisibilityTests
+{
+    private static readonly Guid Existing = Guid.NewGuid();
+    private static readonly Guid Newcomer = Guid.NewGuid();
+
+    private static WelcomeService Build(string visibility, PluginConfiguration? config = null)
+    {
+        config ??= new PluginConfiguration();
+        config.WelcomeVisibility = visibility;
+        return new WelcomeService(new WelcomeStore(null), () => config, () => [Existing]);
+    }
+
+    [Theory]
+    [InlineData("off", WelcomeMode.Off)]
+    [InlineData("new", WelcomeMode.NewUsers)]
+    [InlineData("everyone", WelcomeMode.Everyone)]
+    [InlineData("always", WelcomeMode.Always)]
+    [InlineData(" Always ", WelcomeMode.Always)]
+    [InlineData("EVERYONE", WelcomeMode.Everyone)]
+    [InlineData("typo", WelcomeMode.Off)]      // a typo must never switch the message on for everybody
+    public void Visibility_values_are_read_forgivingly_and_unknown_means_off(string value, WelcomeMode expected) =>
+        Assert.Equal(expected, WelcomeModes.Of(new PluginConfiguration { WelcomeVisibility = value }));
+
+    [Theory]
+    [InlineData(false, true, WelcomeMode.Off)]
+    [InlineData(false, false, WelcomeMode.Off)]
+    [InlineData(true, true, WelcomeMode.NewUsers)]
+    [InlineData(true, false, WelcomeMode.Everyone)]
+    public void Settings_saved_by_the_two_checkbox_version_keep_working(bool enabled, bool onlyNew, WelcomeMode expected) =>
+        Assert.Equal(expected, WelcomeModes.Of(new PluginConfiguration { WelcomeEnabled = enabled, WelcomeOnlyNewUsers = onlyNew }));
+
+    [Fact]
+    public void An_explicit_visibility_wins_over_the_old_checkboxes() =>
+        Assert.Equal(WelcomeMode.Off, WelcomeModes.Of(new PluginConfiguration { WelcomeVisibility = "off", WelcomeEnabled = true }));
+
+    [Theory]
+    [InlineData(WelcomeMode.Off)]
+    [InlineData(WelcomeMode.NewUsers)]
+    [InlineData(WelcomeMode.Everyone)]
+    [InlineData(WelcomeMode.Always)]
+    public void Value_round_trips(WelcomeMode mode) =>
+        Assert.Equal(mode, WelcomeModes.Of(new PluginConfiguration { WelcomeVisibility = WelcomeModes.ToValue(mode) }));
+
+    [Fact]
+    public void Off_shows_nothing_to_anybody()
+    {
+        var service = Build("off");
+        Assert.False(service.Evaluate(Existing, "A", "en").Show);
+        Assert.False(service.Evaluate(Newcomer, "B", "en").Show);
+    }
+
+    [Fact]
+    public void New_users_only_skips_existing_accounts_and_shows_once()
+    {
+        var service = Build("new");
+        Assert.False(service.Evaluate(Existing, "A", "en").Show);
+        Assert.True(service.Evaluate(Newcomer, "B", "en").Show);
+        service.Dismiss(Newcomer);
+        Assert.False(service.Evaluate(Newcomer, "B", "en").Show);
+    }
+
+    [Fact]
+    public void Everyone_shows_to_existing_accounts_once()
+    {
+        var service = Build("everyone");
+        Assert.True(service.Evaluate(Existing, "A", "en").Show);
+        service.Dismiss(Existing);
+        Assert.False(service.Evaluate(Existing, "A", "en").Show);
+    }
+
+    [Fact]
+    public void Always_shows_every_time_and_closing_it_is_never_remembered()
+    {
+        var service = Build("always");
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.True(service.Evaluate(Existing, "A", "en").Show);
+            service.Dismiss(Existing);   // the web client reports the close; Always ignores it
+        }
+
+        Assert.True(service.Evaluate(Newcomer, "B", "en").Show);
+    }
+
+    [Fact]
+    public void Always_leaves_no_state_behind_so_switching_to_once_only_starts_clean()
+    {
+        var config = new PluginConfiguration();
+        var service = Build("always", config);
+        service.Evaluate(Existing, "A", "en");
+        service.Dismiss(Existing);
+
+        config.WelcomeVisibility = "everyone";
+        Assert.True(service.Evaluate(Existing, "A", "en").Show);   // never marked as seen while on Always
+    }
+}
+
 public class WelcomeStoreTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "happyfin-test-" + Guid.NewGuid().ToString("N"));

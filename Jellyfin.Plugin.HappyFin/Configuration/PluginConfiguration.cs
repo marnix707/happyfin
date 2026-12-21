@@ -62,15 +62,16 @@ public class PluginConfiguration : BasePluginConfiguration
     // ---------- Feature 2: welcome message ----------
 
     /// <summary>
-    /// Shows a welcome screen with a close button in the web client (also the TV web apps) the first
-    /// time a user opens it. Off by default.
+    /// When the welcome screen is shown: <c>off</c> (default), <c>new</c> (new users, once), <c>everyone</c>
+    /// (everybody, once) or <c>always</c> (every time someone opens the web client). Empty = saved by an
+    /// older version: <see cref="WelcomeEnabled"/> and <see cref="WelcomeOnlyNewUsers"/> decide.
     /// </summary>
+    public string WelcomeVisibility { get; set; } = string.Empty;
+
+    /// <summary>Old setting (before <see cref="WelcomeVisibility"/>); the settings page keeps it in sync.</summary>
     public bool WelcomeEnabled { get; set; }
 
-    /// <summary>
-    /// True (default): only users created after the feature was first used see it; existing users are
-    /// treated as "already welcomed". False: everyone sees it once.
-    /// </summary>
+    /// <summary>Old setting (before <see cref="WelcomeVisibility"/>); the settings page keeps it in sync.</summary>
     public bool WelcomeOnlyNewUsers { get; set; } = true;
 
     /// <summary>Title. <c>{name}</c> becomes the user's name. Empty = built-in text in the viewer's language (en/nl).</summary>

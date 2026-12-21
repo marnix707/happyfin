@@ -92,20 +92,15 @@
                     <div class="fieldDescription" data-i18n="wm.intro"></div>
                     <br>
 
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="WelcomeEnabled" type="checkbox" is="emby-checkbox" />
-                            <span data-i18n="wm.enabled"></span>
-                        </label>
-                        <div class="fieldDescription checkboxFieldDescription" data-i18n="wm.enabled.help"></div>
-                    </div>
-
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="WelcomeOnlyNewUsers" type="checkbox" is="emby-checkbox" />
-                            <span data-i18n="wm.onlynew"></span>
-                        </label>
-                        <div class="fieldDescription checkboxFieldDescription" data-i18n="wm.onlynew.help"></div>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="WelcomeVisibility" data-i18n="wm.vis"></label>
+                        <select id="WelcomeVisibility" is="emby-select" class="emby-select-withcolor emby-select">
+                            <option value="off" data-i18n="wm.vis.off"></option>
+                            <option value="new" data-i18n="wm.vis.new"></option>
+                            <option value="everyone" data-i18n="wm.vis.everyone"></option>
+                            <option value="always" data-i18n="wm.vis.always"></option>
+                        </select>
+                        <div id="WelcomeVisibilityHelp" class="fieldDescription"></div>
                     </div>
 
                     <div class="inputContainer">
@@ -192,11 +187,16 @@
                     'sl.pxy': 'Reverse proxy / tunnel addresses (count as external)',
                     'sl.pxy.help': 'Behind a reverse proxy such as Pangolin, Jellyfin often only sees the address of the tunnel or proxy instead of the viewer\u2019s real IP. Traffic from these addresses is counted as EXTERNAL, even though the address looks private. Default: WireGuard/CGNAT (100.64.0.0/10), Docker bridge (172.16.0.0/12) and loopback. Wins over the local networks. Better still: add the proxy under Known proxies in Jellyfin so real IPs are used. Remove a range here if real local clients use it (e.g. Tailscale).',
                     'wm.title': 'Welcome message',
-                    'wm.intro': 'Shows a welcome screen with a big close button the first time someone opens Jellyfin. It appears in the web client and the TV web apps (Samsung, LG), styled like your theme (Nebula colours). Native apps (for example the Android TV app) do not show it.',
-                    'wm.enabled': 'Show the welcome message',
-                    'wm.enabled.help': 'When switched on, the plugin adds one script tag to the web client\u2019s index.html; when switched off it is removed again.',
-                    'wm.onlynew': 'Only for new users',
-                    'wm.onlynew.help': 'On: people who already have an account when the message is first used count as welcomed. Off: everyone sees it once.',
+                    'wm.intro': 'Shows a welcome screen with a big close button. It appears in the web client and the TV web apps (Samsung, LG), styled like your theme (Nebula colours). Native apps (for example the Android TV app) do not show it.',
+                    'wm.vis': 'When to show it',
+                    'wm.vis.off': 'Off',
+                    'wm.vis.new': 'New users, once',
+                    'wm.vis.everyone': 'Everyone, once',
+                    'wm.vis.always': 'Always (every time Jellyfin is opened)',
+                    'wm.vis.help.off': 'The message is never shown and the script is removed from the web client.',
+                    'wm.vis.help.new': 'Each user sees it once, until they close it. Accounts that already exist when the message is first used count as welcomed.',
+                    'wm.vis.help.everyone': 'Each user sees it once, until they close it, including users that already have an account.',
+                    'wm.vis.help.always': 'Shown every time someone opens the web client or logs in, also after they closed it before. Handy for notices that must not be missed; keep the text short.',
                     'wm.header': 'Title',
                     'wm.header.placeholder': 'Welcome, {name}!',
                     'wm.text': 'Message',
@@ -208,7 +208,7 @@
                     'wm.preview': 'Preview',
                     'wm.again': 'Show to everyone again',
                     'wm.again.done': 'Everyone will see the message again after you click Save.',
-                    'wm.notes': 'The message is only marked as read when the user closes it with the button (or Back/Esc), so it is not lost if they leave early. Playing a video is never interrupted.',
+                    'wm.notes': 'With the once-only options the message is only marked as read when the user closes it with the button (or Back/Esc), so it is not lost if they leave early. Playing a video is never interrupted.',
                     'sl.extra': 'Extra networks that count as local (optional)',
                     'sl.extra.help': 'In addition to 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local and IPv6 ULA. Separate with commas. Ranges that are also in the proxy list count as external. Ranges that are too broad (smaller than /8) are rejected and logged.',
                     'sl.notify': 'Send the viewer a message before the stream is stopped',
@@ -235,11 +235,16 @@
                     'sl.pxy': 'Reverse proxy- / tunneladressen (tellen als extern)',
                     'sl.pxy.help': 'Achter een reverse proxy zoals Pangolin ziet Jellyfin vaak alleen het adres van de tunnel of proxy in plaats van het echte IP van de kijker. Verkeer van deze adressen telt als EXTERN, ook al lijkt het adres privé. Standaard: WireGuard/CGNAT (100.64.0.0/10), Docker-bridge (172.16.0.0/12) en loopback. Wint van de lokale netwerken. Nog beter: zet de proxy bij Bekende proxy\u2019s in Jellyfin, dan worden echte IP\u2019s gebruikt. Haal hier een range weg als echte lokale clients die gebruiken (bv. Tailscale).',
                     'wm.title': 'Welkomstbericht',
-                    'wm.intro': 'Toont de eerste keer dat iemand Jellyfin opent een welkomstscherm met een grote sluitknop. Het verschijnt in de webclient en de TV-webapps (Samsung, LG), in de stijl van je thema (Nebula-kleuren). Native apps (bijvoorbeeld de Android TV-app) tonen het niet.',
-                    'wm.enabled': 'Welkomstbericht tonen',
-                    'wm.enabled.help': 'Als dit aan staat, voegt de plugin \u00e9\u00e9n script-tag toe aan de index.html van de webclient; als het uit staat wordt die weer verwijderd.',
-                    'wm.onlynew': 'Alleen voor nieuwe gebruikers',
-                    'wm.onlynew.help': 'Aan: wie al een account heeft op het moment dat het bericht voor het eerst wordt gebruikt, telt als verwelkomd. Uit: iedereen ziet het \u00e9\u00e9n keer.',
+                    'wm.intro': 'Toont een welkomstscherm met een grote sluitknop. Het verschijnt in de webclient en de TV-webapps (Samsung, LG), in de stijl van je thema (Nebula-kleuren). Native apps (bijvoorbeeld de Android TV-app) tonen het niet.',
+                    'wm.vis': 'Wanneer tonen',
+                    'wm.vis.off': 'Uit',
+                    'wm.vis.new': 'Nieuwe gebruikers, eenmalig',
+                    'wm.vis.everyone': 'Iedereen, eenmalig',
+                    'wm.vis.always': 'Altijd (elke keer dat Jellyfin wordt geopend)',
+                    'wm.vis.help.off': 'Het bericht wordt nooit getoond en het script wordt uit de webclient verwijderd.',
+                    'wm.vis.help.new': 'Elke gebruiker ziet het \u00e9\u00e9n keer, tot die het sluit. Accounts die al bestaan op het moment dat het bericht voor het eerst wordt gebruikt, tellen als verwelkomd.',
+                    'wm.vis.help.everyone': 'Elke gebruiker ziet het \u00e9\u00e9n keer, tot die het sluit, ook gebruikers die al een account hebben.',
+                    'wm.vis.help.always': 'Wordt getoond elke keer dat iemand de webclient opent of inlogt, ook als het eerder is gesloten. Handig voor mededelingen die niet gemist mogen worden; hou de tekst kort.',
                     'wm.header': 'Titel',
                     'wm.header.placeholder': 'Welkom, {name}!',
                     'wm.text': 'Bericht',
@@ -251,7 +256,7 @@
                     'wm.preview': 'Voorbeeld',
                     'wm.again': 'Opnieuw aan iedereen tonen',
                     'wm.again.done': 'Iedereen ziet het bericht opnieuw nadat je op Opslaan klikt.',
-                    'wm.notes': 'Het bericht geldt pas als gelezen wanneer de gebruiker het sluit met de knop (of Terug/Esc), zodat het niet verloren gaat als iemand eerder weggaat. Het afspelen van een video wordt nooit onderbroken.',
+                    'wm.notes': 'Bij de eenmalige opties geldt het bericht pas als gelezen wanneer de gebruiker het sluit met de knop (of Terug/Esc), zodat het niet verloren gaat als iemand eerder weggaat. Het afspelen van een video wordt nooit onderbroken.',
                     'sl.extra': 'Extra netwerken die als lokaal gelden (optioneel)',
                     'sl.extra.help': 'Naast 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback, link-local en IPv6 ULA. Gescheiden door komma\u2019s. Ranges die ook in de proxylijst staan, tellen als extern. Te brede ranges (kleiner dan /8) worden geweigerd en gelogd.',
                     'sl.notify': 'Kijker een melding sturen voordat de stream stopt',
@@ -287,6 +292,7 @@
                 $('WelcomeTitle').setAttribute('placeholder', t('wm.header.placeholder'));
                 $('WelcomeText').setAttribute('placeholder', t('wm.text.placeholder'));
                 $('WelcomeButton').setAttribute('placeholder', t('wm.button.placeholder'));
+                updateWelcomeVisibility();
                 updateStreamLimitHint();
             }
 
@@ -331,18 +337,34 @@
             var welcomeRevision = 1;
 
             function loadWelcome(config) {
-                $('WelcomeEnabled').checked = !!config.WelcomeEnabled;
-                $('WelcomeOnlyNewUsers').checked = config.WelcomeOnlyNewUsers !== false;
+                // Settings saved by an older version have no WelcomeVisibility: derive it from the two old checkboxes.
+                var vis = (config.WelcomeVisibility || '').toLowerCase();
+                if (!vis) { vis = config.WelcomeEnabled ? (config.WelcomeOnlyNewUsers === false ? 'everyone' : 'new') : 'off'; }
+                $('WelcomeVisibility').value = ['off', 'new', 'everyone', 'always'].indexOf(vis) >= 0 ? vis : 'off';
                 $('WelcomeTitle').value = config.WelcomeTitle || '';
                 $('WelcomeText').value = config.WelcomeText || '';
                 $('WelcomeButton').value = config.WelcomeButton || '';
                 welcomeRevision = config.WelcomeRevision || 1;
                 $('WelcomeAgainHint').textContent = '';
+                updateWelcomeVisibility();
             }
 
+            // Explanation under the drop-down; "show again" makes no sense for Off and Always.
+            function updateWelcomeVisibility() {
+                var vis = $('WelcomeVisibility').value;
+                $('WelcomeVisibilityHelp').textContent = t('wm.vis.help.' + vis);
+                $('WelcomeAgain').style.display = (vis === 'new' || vis === 'everyone') ? '' : 'none';
+                if ($('WelcomeAgain').style.display === 'none') { $('WelcomeAgainHint').textContent = ''; }
+            }
+
+            $('WelcomeVisibility').addEventListener('change', updateWelcomeVisibility);
+
             function saveWelcome(config) {
-                config.WelcomeEnabled = $('WelcomeEnabled').checked;
-                config.WelcomeOnlyNewUsers = $('WelcomeOnlyNewUsers').checked;
+                var vis = $('WelcomeVisibility').value;
+                config.WelcomeVisibility = vis;
+                // keep the two old settings in sync, so an older plugin version reads the same thing
+                config.WelcomeEnabled = vis !== 'off';
+                config.WelcomeOnlyNewUsers = vis !== 'everyone' && vis !== 'always';
                 config.WelcomeTitle = $('WelcomeTitle').value;
                 config.WelcomeText = $('WelcomeText').value;
                 config.WelcomeButton = $('WelcomeButton').value;
