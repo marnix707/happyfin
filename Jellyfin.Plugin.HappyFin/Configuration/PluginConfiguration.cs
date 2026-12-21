@@ -83,6 +83,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Label of the close button. Empty = built-in text in the viewer's language (en/nl).</summary>
     public string WelcomeButton { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Native apps that cannot show the web screen but can show a simple message from the server, matched as a
+    /// case-insensitive part of the client name. Comma or line separated. Default: Streamyfin. Empty = none.
+    /// </summary>
+    public string WelcomeNativeClients { get; set; } = "Streamyfin";
+
     /// <summary>Raise this number to show the message to everybody again (the settings page has a button for it).</summary>
     public int WelcomeRevision { get; set; } = 1;
 }

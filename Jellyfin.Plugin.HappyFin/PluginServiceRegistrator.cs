@@ -21,6 +21,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         // Feature 2: welcome message (state + API + web client script)
         serviceCollection.AddSingleton<WelcomeService>();
         serviceCollection.AddHostedService<WebClientInjector>();
+        serviceCollection.AddHostedService<WelcomeNativeNotifier>();   // native apps such as Streamyfin
 
         // Next features go here (each its own service in Services/<Name>/).
     }

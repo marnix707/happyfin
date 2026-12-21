@@ -153,9 +153,25 @@ feature off. This is redone at every server start (a Jellyfin update that restor
 folder is read-only (some Docker setups), the log says *"cannot edit the web client's index.html"* and the screen does not
 appear; nothing else breaks. Fix: give the Jellyfin process write access to its web folder.
 
-**Not covered:** native apps that do not run the web client (for example the Android TV app, Swiftfin) do not show the
-screen. TV web apps that bundle their own copy of the web client instead of loading it from the server cannot get the script
-either; the dry check is simply whether the screen appears on that TV.
+### Native apps (Streamyfin and others)
+
+Apps that do not run the web client cannot draw the styled screen. For those the plugin sends the same message as a
+plain-text **`DisplayMessage`** command when the app connects; Streamyfin shows it as a system dialog with an OK button
+(checked in Streamyfin's source: `hooks/useWebsockets.ts` handles `DisplayMessage` with `Alert.alert`).
+
+- **Which apps:** the setting *Native apps that get the message as a pop-up* (default `Streamyfin`; comma separated, a part of
+  the client name is enough, empty = none). Only list apps that really show server messages; many do not.
+- **Same rules as the web screen:** off / new users / everyone / always. The app cannot report that it was closed, so for the
+  once-only modes *sent* counts as *seen*. In *Always* mode a session gets it at most once per 30 minutes (apps reconnect often).
+- **Formatting becomes plain text:** bold, italic, colours and code markers are dropped, headings and quotes lose their marker,
+  lists stay (`• item`, `1. item`), dividers become a thin line. The title is the dialog heading.
+- **Language:** the app does not tell the server its language, so the built-in text follows the **server** language
+  (Dashboard → General). A text you type yourself is sent as typed.
+- **Never while something is playing**, and only to apps that can be controlled remotely (they report this when they connect).
+
+**Not covered:** apps that neither run the web client nor show server messages (check by trying: connect once as a new
+user). TV web apps that bundle their own copy of the web client instead of loading it from the server cannot get the script
+either; the check is simply whether the screen appears on that TV.
 
 ## Building
 
@@ -192,7 +208,8 @@ Jellyfin.Plugin.HappyFin/
 ├─ Configuration/                 PluginConfiguration.cs (one class, prefix per feature) + configPage.html (one <fieldset> per feature, en/nl)
 ├─ Localization/Strings.cs        server-side texts (en/nl)
 ├─ Services/StreamLimit/          feature 1: service (Jellyfin glue), enforcer (decision logic, tested), local-network classifier
-└─ Services/Welcome/              feature 2: WelcomeService (who sees it), WelcomeStore (state), WelcomeController (API + script), WebClientInjector + IndexHtmlPatcher, welcome.js
+└─ Services/Welcome/              feature 2: WelcomeService (who sees it), WelcomeStore (state), WelcomeController (API + script), WebClientInjector + IndexHtmlPatcher, welcome.js,
+                                  WelcomeNativeNotifier + WelcomeMarkup (plain-text pop-up for native apps)
 tests/                            unit tests, plus service tests against a fake ISessionManager
 scripts/                          package.sh, update-manifest.py, check-private.sh, rename.sh
 build.yaml                        plugin metadata (used for the manifest)
@@ -221,7 +238,7 @@ All currently set to 12.4 and verified by compiling and running against a real J
 `TargetFramework` and the `Jellyfin.Controller` version in both csproj files, `targetAbi`/`framework` in `build.yaml`,
 `dotnet-version` in the workflows, and the APIs the feature uses (`ISessionManager`: `PlaybackStart`/`PlaybackStopped`,
 `Sessions`, `SendMessageCommand`, `SendPlaystateCommand`; `IPluginServiceRegistrator.RegisterServices`; `IServerConfigurationManager.Configuration.UICulture`;
-welcome message: `[Authorize]` (the default policy; in 12.4 there is no `DefaultAuthorization` policy), the `Jellyfin-UserId` claim, `IUserManager.GetUsersIds/GetUserById`, `IServerApplicationPaths.WebPath`, `IApplicationPaths.PluginConfigurationsPath`).
+welcome message: `[Authorize]` (the default policy; in 12.4 there is no `DefaultAuthorization` policy), the `Jellyfin-UserId` claim, `IUserManager.GetUsersIds/GetUserById`, `IServerApplicationPaths.WebPath`, `ISessionManager.SessionControllerConnected/CapabilitiesChanged`, `IApplicationPaths.PluginConfigurationsPath`).
 
 ## Security and privacy (public repository)
 

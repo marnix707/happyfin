@@ -26,6 +26,8 @@ public class SessionManagerFake : DispatchProxy
     public bool ThrowOnMessage { get; set; }
     public EventHandler<PlaybackProgressEventArgs>? StartHandlers { get; private set; }
     public EventHandler<PlaybackStopEventArgs>? StoppedHandlers { get; private set; }
+    public EventHandler<SessionEventArgs>? ConnectedHandlers { get; private set; }
+    public EventHandler<SessionEventArgs>? CapabilitiesHandlers { get; private set; }
 
     public int Subscribers =>
         (StartHandlers?.GetInvocationList().Length ?? 0) + (StoppedHandlers?.GetInvocationList().Length ?? 0);
@@ -52,6 +54,12 @@ public class SessionManagerFake : DispatchProxy
             return Sent.ToList();
         }
     }
+
+    public void RaiseCapabilitiesChanged(SessionInfo session) =>
+        CapabilitiesHandlers?.Invoke(this, new SessionEventArgs { SessionInfo = session });
+
+    public void RaiseControllerConnected(SessionInfo session) =>
+        ConnectedHandlers?.Invoke(this, new SessionEventArgs { SessionInfo = session });
 
     public void RaisePlaybackStart(SessionInfo session) =>
         StartHandlers?.Invoke(this, new PlaybackProgressEventArgs { Session = session });
@@ -87,6 +95,18 @@ public class SessionManagerFake : DispatchProxy
                 return null;
             case "remove_PlaybackStart":
                 StartHandlers -= (EventHandler<PlaybackProgressEventArgs>)args![0]!;
+                return null;
+            case "add_CapabilitiesChanged":
+                CapabilitiesHandlers += (EventHandler<SessionEventArgs>)args![0]!;
+                return null;
+            case "remove_CapabilitiesChanged":
+                CapabilitiesHandlers -= (EventHandler<SessionEventArgs>)args![0]!;
+                return null;
+            case "add_SessionControllerConnected":
+                ConnectedHandlers += (EventHandler<SessionEventArgs>)args![0]!;
+                return null;
+            case "remove_SessionControllerConnected":
+                ConnectedHandlers -= (EventHandler<SessionEventArgs>)args![0]!;
                 return null;
             case "add_PlaybackStopped":
                 StoppedHandlers += (EventHandler<PlaybackStopEventArgs>)args![0]!;
