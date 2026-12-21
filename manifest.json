@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.5",
+        "changelog": "Stream limit: fix lost stops after refresh, styled \"we are full\" screen with who is watching",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.5/HappyFin_0.1.1.5.zip",
+        "checksum": "c502e468442d91410dbb8d2323f57440",
+        "timestamp": "2026-12-21T10:22:52Z"
+      },
+      {
         "version": "0.1.1.4",
         "changelog": "Settings page redesign: overview, navigation, cards, status badges",
         "targetAbi": "12.4.0.0",
