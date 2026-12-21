@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.9",
+        "changelog": "Overview: live \"Right now\" block with alerts and who is watching",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.9/HappyFin_0.1.1.9.zip",
+        "checksum": "cc1f0e07e997c25e6d96a00989ace060",
+        "timestamp": "2026-12-21T15:21:59Z"
+      },
+      {
         "version": "0.1.1.8",
         "changelog": "Add Accounts feature: sharing hints and inactive accounts",
         "targetAbi": "12.4.0.0",
