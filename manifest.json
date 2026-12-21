@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.1",
+        "changelog": "Welcome message: safe text formatting (titles, colours, lists, quotes) with toolbar",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.1/HappyFin_0.1.1.1.zip",
+        "checksum": "f8e0e63b96341e9cdd1cb4041b335a8c",
+        "timestamp": "2026-12-21T00:04:07Z"
+      },
+      {
         "version": "0.1.1.0",
         "changelog": "Automatic releases on push to main; small version steps (last number only)",
         "targetAbi": "12.4.0.0",
