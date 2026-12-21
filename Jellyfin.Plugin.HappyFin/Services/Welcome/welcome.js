@@ -17,7 +17,7 @@
     }
 
     var ENDPOINT = 'HappyFin/Welcome';
-    var LIMIT_ENDPOINT = 'HappyFin/StreamLimit/Notice';   // the "we are full" screen of the stream limit
+    var NOTICE_ENDPOINT = 'HappyFin/Notice';   // "we are full" (stream limit) and server announcements
     var STYLE_ID = 'happyfin-welcome-style';
     var ROOT_CLASS = 'happyfin-welcome';
 
@@ -75,6 +75,14 @@
         'border-radius:0 var(--jt-radius,.65em) var(--jt-radius,.65em) 0;background:var(--jt-accent-softer,rgba(6,182,212,.07));',
         'color:var(--jt-text,#f5f5f4)}',
         '.happyfin-welcome .hf-text hr{height:1px;margin:1.2em 0;border:0;background:var(--jt-accent-line,rgba(6,182,212,.28))}',
+
+        /* warning tone (server announcements): amber instead of cyan */
+        '.happyfin-welcome .hf-card.hf-warn{border-color:rgba(245,158,11,.4);',
+        'background:radial-gradient(70% 60% at 0 0,rgba(245,158,11,.18),rgba(245,158,11,0)),',
+        'linear-gradient(180deg,var(--jt-bg-3,#001a2e) 0,var(--jt-bg-2,#0a141a) 55%,var(--jt-bg-1,#050a0f) 100%);',
+        'box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 40px rgba(245,158,11,.12)}',
+        '.happyfin-welcome .hf-warn .hf-rule{background:linear-gradient(135deg,#fbbf24,#f59e0b)}',
+        '.happyfin-welcome .hf-warn .hf-text strong{color:#fbbf24}',
 
         /* "now watching" list (stream limit screen) */
         '.happyfin-welcome .hf-watch{margin:1.2em 0 0;padding:1em 1.1em;border-radius:var(--jt-radius,.65em);',
@@ -306,7 +314,7 @@
         root.setAttribute('aria-describedby', 'hf-welcome-text');
 
         var card = document.createElement('div');
-        card.className = 'hf-card';
+        card.className = 'hf-card' + (content.tone === 'warn' ? ' hf-warn' : '');
 
         var rule = document.createElement('div');
         rule.className = 'hf-rule';
@@ -514,7 +522,7 @@
         }
         var request;
         try {
-            request = c.ajax({ type: 'GET', url: c.getUrl(LIMIT_ENDPOINT, { lang: language() }), dataType: 'json' });
+            request = c.ajax({ type: 'GET', url: c.getUrl(NOTICE_ENDPOINT, { lang: language() }), dataType: 'json' });
         } catch (e) {
             noticeFailures++;
             return;
@@ -522,7 +530,7 @@
         request.then(function (data) {
             noticeFailures = 0;
             if (data && data.show) {
-                show({ title: data.title, text: data.text, button: data.button, watchers: data.watchers, watchersTitle: data.watchersTitle }, false);
+                show({ title: data.title, text: data.text, button: data.button, watchers: data.watchers, watchersTitle: data.watchersTitle, tone: data.tone }, false);
             }
         }, function () {
             noticeFailures++;
@@ -540,7 +548,7 @@
             var done = function (name) {
                 var fill = function (s) { return String(s || '').split('{name}').join(name || ''); };
                 show({ title: fill(content.title), text: fill(content.text), button: content.button,
-                    watchers: content.watchers, watchersTitle: content.watchersTitle }, false);
+                    watchers: content.watchers, watchersTitle: content.watchersTitle, tone: content.tone }, false);
             };
             try {
                 Promise.resolve(c && c.getCurrentUser ? c.getCurrentUser() : null).then(function (u) {

@@ -12,8 +12,9 @@ the dashboard, one section per feature. The plugin UI is available in **English 
 |---|---------|--------|
 | 1 | Stream limit | **done** |
 | 2 | Welcome message | **done** |
-| 3 | User count / statistics | planned |
-| 4 | Self-registration with invite codes | planned |
+| 3 | Server announcement ("the server restarts soon") | **done** |
+| 4 | User count / statistics | planned |
+| 5 | Self-registration with invite codes | planned |
 
 ## Install via the plugin repository (recommended, with updates)
 
@@ -184,6 +185,21 @@ plain-text **`DisplayMessage`** command when the app connects; Streamyfin shows 
 **Not covered:** apps that neither run the web client nor show server messages (check by trying: connect once as a new
 user). TV web apps that bundle their own copy of the web client instead of loading it from the server cannot get the script
 either; the check is simply whether the screen appears on that TV.
+
+## Feature 3: Server announcement
+
+**What it does.** The admin sends a message to everyone who is online: "the server restarts soon" / "goes offline soon" /
+"maintenance", with an optional time ("in about 5 minutes") and the **reason** you type. It is the same card as the welcome
+message, in warning colours. Send it from the *Server announcement* tab on the settings page (with a **Preview** button
+that shows exactly what viewers will see) and **Withdraw** it again if plans change.
+
+- **This only shows a message.** It never restarts or stops the server itself; you do that yourself.
+- Web client and TV web apps show it within a few seconds, in the viewer's language (English or Dutch). A device that
+  opens Jellyfin during the next minutes sees it too. Each device sees it once; your own device does not get a pop-up for
+  the message you just sent.
+- Other clients that can be controlled (for example Streamyfin) get a plain pop-up once. The countdown is plain text there.
+- Everything is kept in memory: after a server restart the announcement is gone. Admin only (non-admins get 403).
+- Setting *Allow server announcements* (on by default) controls whether the small web script is added to the web client.
 
 ## Building
 

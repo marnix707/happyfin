@@ -83,11 +83,11 @@ public class StreamLimitNoticeTests
         var options = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = null };
         var json = System.Text.Json.JsonSerializer.Serialize(
             new StreamLimitNoticeDto(true, "T", "X", "B", "W", [new WatcherDto("N", "I", "D")]), options);
-        Assert.Equal("{\"show\":true,\"title\":\"T\",\"text\":\"X\",\"button\":\"B\",\"watchersTitle\":\"W\",\"watchers\":[{\"name\":\"N\",\"title\":\"I\",\"device\":\"D\"}]}", json);
+        Assert.Equal("{\"show\":true,\"title\":\"T\",\"text\":\"X\",\"button\":\"B\",\"watchersTitle\":\"W\",\"watchers\":[{\"name\":\"N\",\"title\":\"I\",\"device\":\"D\"}],\"tone\":\"\"}", json);
 
         var js = new StreamReader(typeof(StreamLimitNoticeDto).Assembly
             .GetManifestResourceStream("Jellyfin.Plugin.HappyFin.Services.Welcome.welcome.js")!).ReadToEnd();
-        foreach (var name in new[] { "data.show", "data.title", "data.text", "data.button", "data.watchers", "data.watchersTitle", "w.name", "w.title", "w.device" })
+        foreach (var name in new[] { "data.show", "data.title", "data.text", "data.button", "data.watchers", "data.watchersTitle", "data.tone", "w.name", "w.title", "w.device" })
         {
             Assert.Contains(name, js);
         }

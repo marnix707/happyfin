@@ -85,6 +85,7 @@
                     <button type="button" data-tab="overview" class="active"><span class="material-icons" aria-hidden="true">dashboard</span><span data-i18n="nav.overview"></span></button>
                     <button type="button" data-tab="streamlimit"><span class="material-icons" aria-hidden="true">speed</span><span data-i18n="sl.title"></span></button>
                     <button type="button" data-tab="welcome"><span class="material-icons" aria-hidden="true">waving_hand</span><span data-i18n="wm.title"></span></button>
+                    <button type="button" data-tab="announce"><span class="material-icons" aria-hidden="true">campaign</span><span data-i18n="an.title"></span></button>
                 </nav>
 
                 <div class="hf-main">
@@ -101,6 +102,10 @@
                         <button type="button" class="hf-tile" data-goto="welcome">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">waving_hand</span><span data-i18n="wm.title"></span></span><span id="OvWelcome" class="hf-pill"></span></span>
                             <span class="desc" data-i18n="ov.wm"></span>
+                        </button>
+                        <button type="button" class="hf-tile" data-goto="announce">
+                            <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">campaign</span><span data-i18n="an.title"></span></span><span id="OvAnnounce" class="hf-pill"></span></span>
+                            <span class="desc" data-i18n="ov.an"></span>
                         </button>
                         <div class="hf-tile soon">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">add_circle_outline</span><span data-i18n="ov.soon.title"></span></span></span>
@@ -291,6 +296,82 @@
                   </div>
                 </section>
 
+                <!-- ============================================================
+                     Feature 3: Server announcement ("the server restarts soon"). Sent right away with its own button,
+                     not with "Save settings"; only the checkbox below is a saved setting (AnnouncementsEnabled).
+                     ============================================================ -->
+                <section data-panel="announce" id="section-announce" hidden>
+                  <div class="hf-card">
+                    <div class="hf-card-head">
+                        <span class="material-icons" aria-hidden="true">campaign</span>
+                        <div class="hf-grow"><h3 data-i18n="an.title"></h3><p data-i18n="an.intro"></p></div>
+                        <span id="AnnPill" class="hf-pill"></span>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="an.grp.msg"></h4>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="AnnKind" data-i18n="an.kind"></label>
+                            <select id="AnnKind" is="emby-select" class="emby-select-withcolor emby-select">
+                                <option value="restart" data-i18n="an.kind.restart"></option>
+                                <option value="shutdown" data-i18n="an.kind.shutdown"></option>
+                                <option value="maintenance" data-i18n="an.kind.maintenance"></option>
+                                <option value="custom" data-i18n="an.kind.custom"></option>
+                            </select>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="AnnMinutes" data-i18n="an.minutes"></label>
+                            <input id="AnnMinutes" type="number" is="emby-input" min="0" max="1440" step="1" />
+                            <div class="fieldDescription" data-i18n="an.minutes.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabeled inputLabel" for="AnnReason" data-i18n="an.reason"></label>
+                            <input id="AnnReason" type="text" is="emby-input" maxlength="300" />
+                            <div class="fieldDescription" data-i18n="an.reason.help"></div>
+                        </div>
+                        <div id="AnnCustom" hidden>
+                            <div class="inputContainer">
+                                <label class="inputLabeled inputLabel" for="AnnTitle" data-i18n="an.title.label"></label>
+                                <input id="AnnTitle" type="text" is="emby-input" maxlength="100" />
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabeled inputLabel" for="AnnText" data-i18n="an.text"></label>
+                                <textarea id="AnnText" is="emby-textarea" class="emby-textarea" rows="4" maxlength="1000" style="width: 100%;"></textarea>
+                                <div class="fieldDescription" data-i18n="an.text.help"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hf-group">
+                        <h4 data-i18n="an.grp.send"></h4>
+                        <div class="hf-callout" data-i18n="an.safe"></div>
+                        <div class="hf-actions">
+                            <button id="AnnPreview" is="emby-button" type="button" class="raised emby-button">
+                                <span class="material-icons" aria-hidden="true" style="margin-right:.3em">visibility</span><span data-i18n="wm.preview"></span>
+                            </button>
+                            <button id="AnnSend" is="emby-button" type="button" class="raised button-submit emby-button">
+                                <span class="material-icons" aria-hidden="true" style="margin-right:.3em">send</span><span data-i18n="an.send"></span>
+                            </button>
+                            <button id="AnnClear" is="emby-button" type="button" class="raised emby-button">
+                                <span class="material-icons" aria-hidden="true" style="margin-right:.3em">cancel</span><span data-i18n="an.clear"></span>
+                            </button>
+                        </div>
+                        <div id="AnnResult" class="fieldDescription" style="margin-top: .8em;"></div>
+                        <div id="AnnStatus" class="fieldDescription" style="margin-top: .4em;"></div>
+                    </div>
+
+                    <div class="hf-group">
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="AnnouncementsEnabled" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="an.enabled"></span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription" data-i18n="an.enabled.help"></div>
+                        </div>
+                    </div>
+                  </div>
+                </section>
+
                 <!-- Next features go here as their own <section data-panel="..."> (plus a nav button and an overview tile). -->
 
                 <div class="hf-savebar">
@@ -349,6 +430,35 @@
                     'live.noctl': 'no control',
                     'live.off': 'The limit is off, so nothing is stopped. This is just the overview.',
                     'live.err': 'Could not load the overview.',
+                    'ov.an': 'Tell everyone who is online that the server restarts or goes offline soon, with your reason.',
+                    'an.title': 'Server announcement',
+                    'an.intro': 'Sends a message to everyone who is online: \u201cthe server restarts soon\u201d, with the reason you give. It looks like the welcome message, in warning colours. Also people who open Jellyfin in the next minutes see it.',
+                    'an.grp.msg': 'Message',
+                    'an.grp.send': 'Send',
+                    'an.kind': 'What is happening',
+                    'an.kind.restart': 'The server restarts',
+                    'an.kind.shutdown': 'The server goes offline',
+                    'an.kind.maintenance': 'Maintenance',
+                    'an.kind.custom': 'Something else (own text)',
+                    'an.minutes': 'In how many minutes (optional)',
+                    'an.minutes.help': 'Leave empty for \u201csoon\u201d. Viewers see \u201cin about N minutes\u201d, counted from the moment they see it. 0 = right now.',
+                    'an.reason': 'Reason',
+                    'an.reason.help': 'Shown to everyone below the message, for example \u201cinstalling an update\u201d or \u201cthe host is replacing a disk\u201d. Leave empty to show no reason.',
+                    'an.title.label': 'Title',
+                    'an.text': 'Text',
+                    'an.text.help': 'Same formatting as the welcome message (<code>**bold**</code>, <code>- bullet</code>, <code>[red]text[/red]</code> \u2026). The reason is added below it.',
+                    'an.safe': '<strong>Note:</strong> this only shows a message. It does not restart or stop the server itself; do that yourself (for example <code>docker compose restart jellyfin</code>).',
+                    'an.send': 'Send to everyone',
+                    'an.clear': 'Withdraw',
+                    'an.confirm': 'Send this message to everyone who is online now?',
+                    'an.sent': 'Sent. {web} web devices will show it within a few seconds, {native} other clients got a pop-up.',
+                    'an.cleared': 'Withdrawn. Devices that did not show it yet will not show it.',
+                    'an.err': 'Could not send: ',
+                    'an.pill.idle': 'Idle',
+                    'an.pill.active': 'Active',
+                    'an.active': 'Active now: {kind}, {seen} devices have seen it.',
+                    'an.enabled': 'Allow server announcements',
+                    'an.enabled.help': 'Adds the small script to the web client that shows announcements. If you turn this off (and the welcome message and stream limit message are off too), nothing is added to the web client.',
                     'sl.watchers': 'Show who is watching on the \u201cwe are full\u201d screen',
                     'sl.watchers.help': 'The turned-away viewer sees the names, what they watch and on which device, so they understand why it is full. Turn this off if you prefer not to show names.',
                     'sl.title': 'Stream limit',
@@ -430,6 +540,35 @@
                     'live.noctl': 'geen besturing',
                     'live.off': 'De limiet staat uit, dus er wordt niets gestopt. Dit is alleen het overzicht.',
                     'live.err': 'Het overzicht kon niet worden geladen.',
+                    'ov.an': 'Laat iedereen die online is weten dat de server zo herstart of uitgaat, met jouw reden.',
+                    'an.title': 'Serverbericht',
+                    'an.intro': 'Stuurt een bericht naar iedereen die online is: \u201cde server herstart zo\u201d, met de reden die jij opgeeft. Het ziet eruit als het welkomstbericht, in waarschuwingskleuren. Ook wie de komende minuten Jellyfin opent, ziet het.',
+                    'an.grp.msg': 'Bericht',
+                    'an.grp.send': 'Versturen',
+                    'an.kind': 'Wat gebeurt er',
+                    'an.kind.restart': 'De server herstart',
+                    'an.kind.shutdown': 'De server gaat uit',
+                    'an.kind.maintenance': 'Onderhoud',
+                    'an.kind.custom': 'Iets anders (eigen tekst)',
+                    'an.minutes': 'Over hoeveel minuten (optioneel)',
+                    'an.minutes.help': 'Leeg laten voor \u201cbinnenkort\u201d. Kijkers zien \u201cover ongeveer N minuten\u201d, geteld vanaf het moment dat ze het zien. 0 = nu.',
+                    'an.reason': 'Reden',
+                    'an.reason.help': 'Wordt aan iedereen onder het bericht getoond, bijvoorbeeld \u201ceen update installeren\u201d of \u201cde host vervangt een schijf\u201d. Leeg laten = geen reden tonen.',
+                    'an.title.label': 'Titel',
+                    'an.text': 'Tekst',
+                    'an.text.help': 'Dezelfde opmaak als bij het welkomstbericht (<code>**vet**</code>, <code>- opsomming</code>, <code>[red]tekst[/red]</code> \u2026). De reden wordt eronder gezet.',
+                    'an.safe': '<strong>Let op:</strong> dit toont alleen een bericht. Het herstart of stopt de server zelf niet; dat doe je zelf (bijvoorbeeld <code>docker compose restart jellyfin</code>).',
+                    'an.send': 'Naar iedereen sturen',
+                    'an.clear': 'Intrekken',
+                    'an.confirm': 'Dit bericht nu naar iedereen sturen die online is?',
+                    'an.sent': 'Verstuurd. {web} webapparaten tonen het binnen een paar seconden, {native} andere apps kregen een pop-up.',
+                    'an.cleared': 'Ingetrokken. Apparaten die het nog niet getoond hebben, tonen het niet meer.',
+                    'an.err': 'Versturen mislukt: ',
+                    'an.pill.idle': 'Inactief',
+                    'an.pill.active': 'Actief',
+                    'an.active': 'Nu actief: {kind}, {seen} apparaten hebben het gezien.',
+                    'an.enabled': 'Serverberichten toestaan',
+                    'an.enabled.help': 'Voegt het kleine script toe aan de webclient dat berichten toont. Zet je dit uit (en staan het welkomstbericht en het vol-bericht ook uit), dan wordt er niets aan de webclient toegevoegd.',
                     'sl.watchers': 'Toon wie er kijkt op het \u201cvol\u201d-scherm',
                     'sl.watchers.help': 'De afgewezen kijker ziet de namen, wat ze kijken en op welk apparaat, zodat duidelijk is waarom het vol is. Zet dit uit als je liever geen namen toont.',
                     'sl.title': 'Streamlimiet',
@@ -518,6 +657,7 @@
                 $('StreamLimitMessageHeader').value = config.StreamLimitMessageHeader || '';
                 $('StreamLimitMessageText').value = config.StreamLimitMessageText || '';
                 $('StreamLimitShowWatchers').checked = config.StreamLimitShowWatchers !== false;
+                $('AnnouncementsEnabled').checked = config.AnnouncementsEnabled !== false;
                 updateStreamLimitHint();
             }
 
@@ -534,6 +674,7 @@
                 config.StreamLimitMessageHeader = $('StreamLimitMessageHeader').value;
                 config.StreamLimitMessageText = $('StreamLimitMessageText').value;
                 config.StreamLimitShowWatchers = $('StreamLimitShowWatchers').checked;
+                config.AnnouncementsEnabled = $('AnnouncementsEnabled').checked;
             }
 
             function updateStreamLimitHint() {
@@ -732,6 +873,68 @@
                 if (liveTimer) { clearInterval(liveTimer); }
                 liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); } else { clearInterval(liveTimer); } }, 5000);
                 setTimeout(refreshLive, 300);
+                refreshAnn();
+                updateAnnKind();
+            });
+
+            // ---------- Feature 3: server announcement (sent right away, not saved) ----------
+            function annBody() {
+                var m = $('AnnMinutes').value.trim();
+                return {
+                    kind: $('AnnKind').value,
+                    minutes: m === '' ? null : parseInt(m, 10),
+                    reason: $('AnnReason').value,
+                    title: $('AnnTitle').value,
+                    text: $('AnnText').value
+                };
+            }
+            function annPost(url, body) {
+                return ApiClient.ajax({ type: 'POST', url: url, data: JSON.stringify(body), contentType: 'application/json', dataType: 'json' });
+            }
+            function updateAnnKind() { $('AnnCustom').hidden = $('AnnKind').value !== 'custom'; }
+            $('AnnKind').addEventListener('change', updateAnnKind);
+
+            function refreshAnn() {
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Announcement')).then(function (st) {
+                    var on = $('AnnouncementsEnabled').checked;
+                    var pill = st.active ? 'an.pill.active' : 'an.pill.idle';
+                    [$('AnnPill'), $('OvAnnounce')].forEach(function (el) {
+                        el.className = 'hf-pill' + (st.active ? ' dry' : '');
+                        el.textContent = t(pill);
+                    });
+                    $('AnnStatus').textContent = '';
+                    if (st.active) {
+                        $('AnnStatus').textContent = t('an.active').replace('{kind}', t('an.kind.' + st.kind)).replace('{seen}', st.seenBy);
+                    }
+                }, function () { });
+            }
+
+            $('AnnPreview').addEventListener('click', function () {
+                function run(dto) {
+                    window.HappyFinWelcome.preview({ title: dto.title, text: dto.text, button: dto.button, tone: dto.tone });
+                }
+                annPost(ApiClient.getUrl('HappyFin/Announcement/Preview', { lang: lang }), annBody()).then(function (dto) {
+                    if (window.HappyFinWelcome) { run(dto); return; }
+                    var script = document.createElement('script');
+                    script.src = ApiClient.getUrl('HappyFin/Welcome/client.js');
+                    script.onload = function () { run(dto); };
+                    document.head.appendChild(script);
+                }, function () { $('AnnResult').textContent = t('an.err') + '?'; });
+            });
+            $('AnnSend').addEventListener('click', function () {
+                if (!window.confirm(t('an.confirm'))) { return; }
+                annPost(ApiClient.getUrl('HappyFin/Announcement'), annBody()).then(function (r) {
+                    $('AnnResult').textContent = t('an.sent').replace('{web}', r.webDevices).replace('{native}', r.nativeSent);
+                    refreshAnn();
+                }, function (e) {
+                    $('AnnResult').textContent = t('an.err') + (e && e.responseText ? e.responseText : (e && e.status) || '');
+                });
+            });
+            $('AnnClear').addEventListener('click', function () {
+                ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('HappyFin/Announcement') }).then(function () {
+                    $('AnnResult').textContent = t('an.cleared');
+                    refreshAnn();
+                }, function () { });
             });
 
             // ---------- Navigation (tabs) ----------
@@ -741,6 +944,7 @@
                     el.classList.toggle('active', el.getAttribute('data-tab') === name);
                 });
                 if (name === 'streamlimit') { setTimeout(refreshLive, 50); }
+                if (name === 'announce') { refreshAnn(); }
             }
             page.querySelectorAll('[data-tab]').forEach(function (el) {
                 el.addEventListener('click', function () { showTab(el.getAttribute('data-tab')); });

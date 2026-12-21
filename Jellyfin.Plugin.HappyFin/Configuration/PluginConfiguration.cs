@@ -94,4 +94,11 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Raise this number to show the message to everybody again (the settings page has a button for it).</summary>
     public int WelcomeRevision { get; set; } = 1;
+
+    // ------------------------------------------------------------------
+    // Feature 3: server announcements  (Services/Announcement/)
+    // ------------------------------------------------------------------
+
+    /// <summary>Allow the admin to send server announcements. On by default; it only adds the (small) web script.</summary>
+    public bool AnnouncementsEnabled { get; set; } = true;
 }

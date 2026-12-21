@@ -20,14 +20,15 @@ public sealed record WatcherDto(
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("device")] string Device);
 
-/// <summary>JSON answer of the notice endpoint (checked against streamlimit use in welcome.js by a test).</summary>
+/// <summary>JSON answer of the notice endpoint: a "we are full" screen or a server announcement (tone "warn"). Names are checked against welcome.js by a test.</summary>
 public sealed record StreamLimitNoticeDto(
     [property: JsonPropertyName("show")] bool Show,
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("button")] string Button,
     [property: JsonPropertyName("watchersTitle")] string WatchersTitle,
-    [property: JsonPropertyName("watchers")] IReadOnlyList<WatcherDto> Watchers)
+    [property: JsonPropertyName("watchers")] IReadOnlyList<WatcherDto> Watchers,
+    [property: JsonPropertyName("tone")] string Tone = "")
 {
     /// <summary>"Nothing to show".</summary>
     public static StreamLimitNoticeDto None { get; } = new(false, string.Empty, string.Empty, string.Empty, string.Empty, []);

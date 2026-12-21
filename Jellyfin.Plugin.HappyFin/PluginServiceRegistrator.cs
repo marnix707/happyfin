@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.HappyFin.Services.Announcement;
 using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 using Jellyfin.Plugin.HappyFin.Services.Welcome;
 using MediaBrowser.Controller;
@@ -24,6 +25,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<WelcomeService>();
         serviceCollection.AddHostedService<WebClientInjector>();
         serviceCollection.AddHostedService<WelcomeNativeNotifier>();   // native apps such as Streamyfin
+
+        // Feature 3: server announcements ("the server restarts soon")
+        serviceCollection.AddSingleton<AnnouncementService>();
 
         // Next features go here (each its own service in Services/<Name>/).
     }

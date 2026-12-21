@@ -24,54 +24,16 @@ public sealed record WatchingSnapshot(
     [property: System.Text.Json.Serialization.JsonPropertyName("rows")] IReadOnlyList<WatchingRow> Rows);
 
 /// <summary>
-/// API of the stream limit: the "we are full" notice for the logged-in viewer's device, and the live overview for admins.
-/// The user and device always come from the login token, never from the request.
+/// API of the stream limit: the live overview for admins.
 /// </summary>
 [ApiController]
 [Route("HappyFin/StreamLimit")]
 public class StreamLimitController : ControllerBase
 {
-    private const string UserIdClaim = "Jellyfin-UserId";       // LET OP: aanpassen aan 12.4 (claim names used by Jellyfin.Api)
-    private const string DeviceIdClaim = "Jellyfin-DeviceId";
-
-    private readonly StreamLimitNoticeStore _notices;
     private readonly StreamLimitService _service;
 
     /// <summary>Created by ASP.NET.</summary>
-    public StreamLimitController(StreamLimitNoticeStore notices, StreamLimitService service)
-    {
-        _notices = notices;
-        _service = service;
-    }
-
-    /// <summary>
-    /// Asked every few seconds by the web client script. Also tells the server "this device can show the styled screen".
-    /// Returns the notice (once) when this viewer was just turned away.
-    /// </summary>
-    [HttpGet("Notice")]
-    [Authorize]
-    [Produces(MediaTypeNames.Application.Json)]
-    public ActionResult<StreamLimitNoticeDto> GetNotice([FromQuery] string? lang = null)
-    {
-        if (!Guid.TryParse(User.FindFirst(UserIdClaim)?.Value, out var userId) || userId == Guid.Empty)
-        {
-            return Unauthorized();
-        }
-
-        Response.Headers.CacheControl = "no-store";
-        var key = StreamLimitNoticeStore.Key(userId, User.FindFirst(DeviceIdClaim)?.Value);
-        var now = DateTimeOffset.UtcNow;
-        _notices.NotePoll(key, now);
-
-        var notice = _notices.Take(key, now);
-        var config = Plugin.Instance?.Configuration;
-        if (notice is null || config is null)
-        {
-            return StreamLimitNoticeDto.None;
-        }
-
-        return StreamLimitNoticeBuilder.ForWeb(notice, config, lang is { Length: <= 16 } ? lang : null);
-    }
+    public StreamLimitController(StreamLimitService service) => _service = service;
 
     /// <summary>Who is watching right now, as the plugin sees it (admins only). Handy to check IPs and the extern/lokaal decision.</summary>
     [HttpGet("Status")]
