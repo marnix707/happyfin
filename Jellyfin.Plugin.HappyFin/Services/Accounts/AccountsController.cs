@@ -12,9 +12,14 @@ namespace Jellyfin.Plugin.HappyFin.Services.Accounts;
 public class AccountsController : ControllerBase
 {
     private readonly AccountsService _service;
+    private readonly PasswordWatchService _passwords;
 
     /// <summary>Created by ASP.NET.</summary>
-    public AccountsController(AccountsService service) => _service = service;
+    public AccountsController(AccountsService service, PasswordWatchService passwords)
+    {
+        _service = service;
+        _passwords = passwords;
+    }
 
     /// <summary>Accounts that look shared, and accounts that have not been used for a long time.</summary>
     [HttpGet]
@@ -23,6 +28,15 @@ public class AccountsController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         return _service.GetSnapshot();
+    }
+
+    /// <summary>Which accounts have not changed their password yet, and how long they have left.</summary>
+    [HttpGet("Passwords")]
+    [Produces(MediaTypeNames.Application.Json)]
+    public ActionResult<PasswordDto> GetPasswords()
+    {
+        Response.Headers.CacheControl = "no-store";
+        return _passwords.GetSnapshot();
     }
 
     /// <summary>Deletes the remembered addresses (the sharing history starts again).</summary>

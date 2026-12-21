@@ -124,4 +124,19 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Accounts without activity for at least this many days are listed as inactive.</summary>
     public int InactiveAccountDays { get; set; } = 30;
+
+    /// <summary>
+    /// "Password never changed" follow-up: "off" (default), "report" (only show), "dryrun" (log what would be deleted) or
+    /// "delete" (really deletes the account after the deadline).
+    /// </summary>
+    public string PasswordWatchMode { get; set; } = "off";
+
+    /// <summary>Days after the plugin first saw an account in which its password must be changed.</summary>
+    public int PasswordWatchDays { get; set; } = 14;
+
+    /// <summary>Also treat accounts that already existed when the watch was switched on (default: they are exempt).</summary>
+    public bool PasswordWatchIncludeExisting { get; set; }
+
+    /// <summary>Account names (comma separated) that are never deleted by the password watch.</summary>
+    public string PasswordWatchIgnoreUsers { get; set; } = string.Empty;
 }

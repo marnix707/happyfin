@@ -38,6 +38,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         // Feature 5: accounts (sharing hints, inactive accounts); reports only
         serviceCollection.AddSingleton<AccountsService>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<AccountsService>());
+        serviceCollection.AddSingleton<PasswordWatchService>();
+        serviceCollection.AddHostedService(sp => sp.GetRequiredService<PasswordWatchService>());
 
         // Next features go here (each its own service in Services/<Name>/).
     }

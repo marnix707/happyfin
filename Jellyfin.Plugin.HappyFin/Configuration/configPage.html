@@ -515,6 +515,43 @@
                     </div>
 
                     <div class="hf-group">
+                        <h4 data-i18n="pw.grp"></h4>
+                        <div class="fieldDescription" data-i18n="pw.help"></div>
+                        <div class="selectContainer" style="margin-top:.8em">
+                            <label class="selectLabel" for="PasswordWatchMode" data-i18n="pw.mode"></label>
+                            <select id="PasswordWatchMode" is="emby-select" class="emby-select-withcolor emby-select">
+                                <option value="off" data-i18n="pw.mode.off"></option>
+                                <option value="report" data-i18n="pw.mode.report"></option>
+                                <option value="dryrun" data-i18n="pw.mode.dryrun"></option>
+                                <option value="delete" data-i18n="pw.mode.delete"></option>
+                            </select>
+                            <div id="PwModeHelp" class="fieldDescription"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="PasswordWatchDays" data-i18n="pw.days"></label>
+                            <input id="PasswordWatchDays" type="number" is="emby-input" min="1" max="3650" />
+                            <div class="fieldDescription" data-i18n="pw.days.help"></div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="PasswordWatchIncludeExisting" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="pw.existing"></span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription" data-i18n="pw.existing.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="PasswordWatchIgnoreUsers" data-i18n="pw.ignore"></label>
+                            <input id="PasswordWatchIgnoreUsers" type="text" is="emby-input" />
+                            <div class="fieldDescription" data-i18n="pw.ignore.help"></div>
+                        </div>
+                        <div id="PwTooMany" class="hf-callout" hidden data-i18n="pw.toomany"></div>
+                        <div id="PwRows" class="hf-rank" style="margin-top:.8em"></div>
+                        <div class="hf-chart-title" style="margin-top:1.2em" data-i18n="pw.audit"></div>
+                        <div id="PwAudit" class="hf-rank"></div>
+                        <div class="hf-callout" style="margin-top:1em" data-i18n="pw.privacy"></div>
+                    </div>
+
+                    <div class="hf-group">
                         <h4 data-i18n="ac.grp.settings"></h4>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -706,6 +743,41 @@
                     'ac.days.help': 'Default 30.',
                     'ac.privacy': '<strong>Privacy:</strong> addresses are kept for 14 days in a file in the plugin folder of your server (IPv6 only as a /64 network). Nothing leaves the server and nothing is put on GitHub.',
                     'ac.pill.ok': 'No hints',
+                    'pw.grp': 'Password not changed',
+                    'pw.help': 'Jellyfin does not store when an account was made or when its password was changed. So the plugin notes when it <strong>first sees</strong> an account and whether its password changes afterwards. Accounts whose password is still unchanged after the number of days below can be shown, tested or <strong>deleted automatically</strong>. Administrators, accounts without a password and ignored accounts are never touched.',
+                    'pw.mode': 'What to do',
+                    'pw.mode.off': 'Off',
+                    'pw.mode.report': 'Only show the list',
+                    'pw.mode.dryrun': 'Dry run (only write to the log what would be deleted)',
+                    'pw.mode.delete': 'Delete accounts automatically',
+                    'pw.mode.help.off': 'Nothing is recorded.',
+                    'pw.mode.help.report': 'Accounts are followed and listed below. Nothing is deleted.',
+                    'pw.mode.help.dryrun': 'Recommended before deleting: the log and the list below show which accounts WOULD be deleted. Nothing is deleted.',
+                    'pw.mode.help.delete': 'Warning: after the deadline the account is deleted for good, including its watch history and settings. Check the dry run first. The account is checked again right before it is deleted, and if more than 3 accounts are due at the same moment nothing is deleted.',
+                    'pw.days': 'Days to change the password',
+                    'pw.days.help': 'Counted from the moment the plugin first saw the account (within a minute of creating it). Default 14.',
+                    'pw.existing': 'Also include accounts that already existed',
+                    'pw.existing.help': 'Off by default: accounts that were there when you switched this on may be old, so they are left alone. Their deadline would start now.',
+                    'pw.ignore': 'Never delete these accounts (comma separated)',
+                    'pw.ignore.help': 'For accounts that may keep an empty or old password.',
+                    'pw.toomany': 'More than 3 accounts are past the deadline at the same moment. That looks like a mistake, so nothing is deleted. Check the list by hand.',
+                    'pw.none': 'No accounts followed yet.',
+                    'pw.state.changed': 'changed',
+                    'pw.state.waiting': '{n} days left',
+                    'pw.state.due': 'past deadline',
+                    'pw.state.exempt': 'exempt',
+                    'pw.reason.admin': 'administrator',
+                    'pw.reason.ignored': 'ignored',
+                    'pw.reason.existing': 'existed already',
+                    'pw.reason.nopassword': 'no password',
+                    'pw.since': 'seen since {date}',
+                    'pw.audit': 'Deleted or would-have-been-deleted (last 50)',
+                    'pw.audit.none': 'Nothing yet.',
+                    'pw.audit.deleted': 'deleted',
+                    'pw.audit.dry': 'would be deleted',
+                    'pw.privacy': '<strong>Privacy:</strong> only a short fingerprint of the password hash is kept (never the password) in a file in the plugin folder. Nothing leaves the server. Deleting an account is permanent.',
+                    'ov.live.pw': '{n} account(s) have not changed their password yet ({names}).',
+                    'ov.live.pwdue': '{n} account(s) are past the password deadline ({names}).',
                     'ac.pill.n': '{n} hint(s)',
                     'st.online.pill': '{n} online',
                     'sl.watchers': 'Show who is watching on the \u201cwe are full\u201d screen',
@@ -894,6 +966,41 @@
                     'ac.days.help': 'Standaard 30.',
                     'ac.privacy': '<strong>Privacy:</strong> adressen worden 14 dagen bewaard in een bestand in de pluginmap op je server (IPv6 alleen als /64-netwerk). Niets verlaat de server en niets komt op GitHub.',
                     'ac.pill.ok': 'Geen aanwijzingen',
+                    'pw.grp': 'Wachtwoord niet gewijzigd',
+                    'pw.help': 'Jellyfin bewaart niet wanneer een account is gemaakt of wanneer het wachtwoord is gewijzigd. Daarom noteert de plugin wanneer ze een account <strong>voor het eerst ziet</strong> en of het wachtwoord daarna verandert. Accounts waarvan het wachtwoord na het aantal dagen hieronder nog hetzelfde is, kun je laten tonen, testen of <strong>automatisch laten verwijderen</strong>. Beheerders, accounts zonder wachtwoord en genegeerde accounts blijven altijd met rust.',
+                    'pw.mode': 'Wat te doen',
+                    'pw.mode.off': 'Uit',
+                    'pw.mode.report': 'Alleen de lijst tonen',
+                    'pw.mode.dryrun': 'Proefdraaien (alleen in het log zetten wat verwijderd zou worden)',
+                    'pw.mode.delete': 'Accounts automatisch verwijderen',
+                    'pw.mode.help.off': 'Er wordt niets vastgelegd.',
+                    'pw.mode.help.report': 'Accounts worden gevolgd en hieronder getoond. Er wordt niets verwijderd.',
+                    'pw.mode.help.dryrun': 'Aanbevolen vóór het verwijderen: het log en de lijst hieronder tonen welke accounts verwijderd ZOUDEN worden. Er wordt niets verwijderd.',
+                    'pw.mode.help.delete': 'Let op: na de deadline wordt het account definitief verwijderd, inclusief kijkgeschiedenis en instellingen. Test eerst met proefdraaien. Vlak voor het verwijderen wordt het account opnieuw gecontroleerd, en als er meer dan 3 accounts tegelijk aan de beurt zijn wordt er niets verwijderd.',
+                    'pw.days': 'Dagen om het wachtwoord te wijzigen',
+                    'pw.days.help': 'Geteld vanaf het moment dat de plugin het account voor het eerst zag (binnen een minuut na aanmaken). Standaard 14.',
+                    'pw.existing': 'Ook accounts meenemen die al bestonden',
+                    'pw.existing.help': 'Standaard uit: accounts die er al waren toen je dit aanzette kunnen oud zijn, dus die blijven met rust. Hun deadline start dan nu.',
+                    'pw.ignore': 'Deze accounts nooit verwijderen (kommagescheiden)',
+                    'pw.ignore.help': 'Voor accounts die een leeg of oud wachtwoord mogen houden.',
+                    'pw.toomany': 'Meer dan 3 accounts zijn tegelijk over de deadline. Dat lijkt een vergissing, dus er wordt niets verwijderd. Controleer de lijst zelf.',
+                    'pw.none': 'Nog geen accounts gevolgd.',
+                    'pw.state.changed': 'gewijzigd',
+                    'pw.state.waiting': 'nog {n} dagen',
+                    'pw.state.due': 'over de deadline',
+                    'pw.state.exempt': 'uitgezonderd',
+                    'pw.reason.admin': 'beheerder',
+                    'pw.reason.ignored': 'genegeerd',
+                    'pw.reason.existing': 'bestond al',
+                    'pw.reason.nopassword': 'geen wachtwoord',
+                    'pw.since': 'gezien sinds {date}',
+                    'pw.audit': 'Verwijderd of zou verwijderd zijn (laatste 50)',
+                    'pw.audit.none': 'Nog niets.',
+                    'pw.audit.deleted': 'verwijderd',
+                    'pw.audit.dry': 'zou verwijderd worden',
+                    'pw.privacy': '<strong>Privacy:</strong> alleen een korte vingerafdruk van de wachtwoordhash wordt bewaard (nooit het wachtwoord), in een bestand in de pluginmap. Niets verlaat de server. Een account verwijderen is definitief.',
+                    'ov.live.pw': '{n} account(s) hebben hun wachtwoord nog niet gewijzigd ({names}).',
+                    'ov.live.pwdue': '{n} account(s) zijn over de wachtwoord-deadline ({names}).',
                     'ac.pill.n': '{n} aanwijzing(en)',
                     'st.online.pill': '{n} online',
                     'sl.watchers': 'Toon wie er kijkt op het \u201cvol\u201d-scherm',
@@ -990,6 +1097,11 @@
                 $('AccountSharingIpThreshold').value = config.AccountSharingIpThreshold || 4;
                 $('AccountSharingIgnoreUsers').value = config.AccountSharingIgnoreUsers || '';
                 $('InactiveAccountDays').value = config.InactiveAccountDays || 30;
+                $('PasswordWatchMode').value = config.PasswordWatchMode || 'off';
+                $('PasswordWatchDays').value = config.PasswordWatchDays || 14;
+                $('PasswordWatchIncludeExisting').checked = !!config.PasswordWatchIncludeExisting;
+                $('PasswordWatchIgnoreUsers').value = config.PasswordWatchIgnoreUsers || '';
+                updatePwHelp();
                 updateStreamLimitHint();
             }
 
@@ -1016,6 +1128,12 @@
                 config.InactiveAccountDays = (isNaN(days) || days < 1) ? 1 : Math.min(days, 3650);
                 $('AccountSharingIpThreshold').value = config.AccountSharingIpThreshold;
                 $('InactiveAccountDays').value = config.InactiveAccountDays;
+                var pwDays = parseInt($('PasswordWatchDays').value, 10);
+                config.PasswordWatchMode = $('PasswordWatchMode').value;
+                config.PasswordWatchDays = (isNaN(pwDays) || pwDays < 1) ? 14 : Math.min(pwDays, 3650);
+                config.PasswordWatchIncludeExisting = $('PasswordWatchIncludeExisting').checked;
+                config.PasswordWatchIgnoreUsers = $('PasswordWatchIgnoreUsers').value.trim();
+                $('PasswordWatchDays').value = config.PasswordWatchDays;
             }
 
             function updateStreamLimitHint() {
@@ -1212,7 +1330,7 @@
             }
             page.addEventListener('pageshow', function () {
                 if (liveTimer) { clearInterval(liveTimer); }
-                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); refreshStats(); refreshAccounts(); refreshOverview(); } else { clearInterval(liveTimer); } }, 5000);
+                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); refreshStats(); refreshAccounts(); refreshPasswords(); refreshOverview(); } else { clearInterval(liveTimer); } }, 5000);
                 setTimeout(refreshLive, 300);
                 refreshAnn();
                 refreshStats();
@@ -1405,6 +1523,38 @@
                 ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('HappyFin/Accounts/Sharing') }).then(refreshAccounts, function () { });
             });
 
+            // Password watch (part of the Accounts tab). All server texts go in via textContent.
+            function updatePwHelp() { $('PwModeHelp').textContent = t('pw.mode.help.' + $('PasswordWatchMode').value); }
+            $('PasswordWatchMode').addEventListener('change', updatePwHelp);
+            function pwRow(box, name, label, cls, detail) {
+                var row = document.createElement('div'); row.className = 'hf-rank-row';
+                var n = document.createElement('span'); n.className = 'hf-rank-name'; n.textContent = name; row.appendChild(n);
+                var p = document.createElement('span'); p.className = 'hf-pill ' + cls; p.textContent = label; p.style.marginLeft = '.5em'; row.appendChild(p);
+                var d = document.createElement('span'); d.className = 'hf-rank-val'; d.textContent = detail; row.appendChild(d);
+                box.appendChild(row);
+            }
+            function refreshPasswords() {
+                if (page.querySelector('[data-panel=accounts]').hidden) { return; }
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Accounts/Passwords')).then(function (p) {
+                    $('PwTooMany').hidden = !p.tooMany;
+                    var box = $('PwRows'); box.textContent = '';
+                    if (p.mode === 'off' || !p.rows.length) {
+                        var none = document.createElement('div'); none.className = 'fieldDescription'; none.textContent = p.mode === 'off' ? '' : t('pw.none'); box.appendChild(none);
+                    }
+                    p.rows.forEach(function (r) {
+                        var label, cls;
+                        if (r.state === 'changed') { label = t('pw.state.changed'); cls = 'on'; }
+                        else if (r.state === 'waiting') { label = t('pw.state.waiting').replace('{n}', r.daysLeft); cls = 'ext'; }
+                        else if (r.state === 'due') { label = t('pw.state.due'); cls = 'dry'; }
+                        else { label = t('pw.state.exempt') + ': ' + t('pw.reason.' + r.reason); cls = ''; }
+                        pwRow(box, r.user, label, cls, t('pw.since').replace('{date}', new Date(r.firstSeen).toLocaleDateString()));
+                    });
+                    var ab = $('PwAudit'); ab.textContent = '';
+                    if (!p.audit.length) { var no = document.createElement('div'); no.className = 'fieldDescription'; no.textContent = t('pw.audit.none'); ab.appendChild(no); }
+                    p.audit.forEach(function (a) { pwRow(ab, a.user, t(a.deleted ? 'pw.audit.deleted' : 'pw.audit.dry'), a.deleted ? 'dry' : 'ext', new Date(a.at).toLocaleString()); });
+                }, function () { });
+            }
+
             // ---------- Overview: what needs attention + who is watching ----------
             // Combines the four admin endpoints. Everything from the server goes in via textContent.
             function ovLine(box, icon, text, cls) {
@@ -1416,8 +1566,8 @@
             function refreshOverview() {
                 if (page.querySelector('[data-panel=overview]').hidden) { return; }
                 var get = function (u) { return ApiClient.getJSON(ApiClient.getUrl(u)).then(function (x) { return x; }, function () { return null; }); };
-                Promise.all([get('HappyFin/Statistics'), get('HappyFin/Accounts'), get('HappyFin/StreamLimit/Status'), get('HappyFin/Announcement')]).then(function (r) {
-                    var st = r[0], ac = r[1], sl = r[2], an = r[3];
+                Promise.all([get('HappyFin/Statistics'), get('HappyFin/Accounts'), get('HappyFin/StreamLimit/Status'), get('HappyFin/Announcement'), get('HappyFin/Accounts/Passwords')]).then(function (r) {
+                    var st = r[0], ac = r[1], sl = r[2], an = r[3], pw = r[4];
                     if (st) { $('OvNumAccounts').textContent = st.users; $('OvNumOnline').textContent = st.online; $('OvNumWatching').textContent = st.watching; }
                     if (sl) { $('OvNumOutside').textContent = sl.external + (sl.enabled ? ' / ' + sl.limit : ''); }
                     var box = $('OvAttention'); box.textContent = '';
@@ -1435,6 +1585,13 @@
                             var names = ac.inactive.slice(0, 5).map(function (x) { return x.user; }).join(', ') + (ac.inactive.length > 5 ? ', \u2026' : '');
                             ovLine(box, String(ac.inactive.length), t('ov.live.inactive').replace('{n}', ac.inactive.length).replace('{days}', ac.inactiveDays).replace('{names}', names), 'ext');
                         }
+                    }
+                    if (pw && pw.mode !== 'off') {
+                        var due = pw.rows.filter(function (x) { return x.state === 'due'; });
+                        var wait = pw.rows.filter(function (x) { return x.state === 'waiting'; });
+                        var nm = function (a) { return a.slice(0, 5).map(function (x) { return x.user; }).join(', ') + (a.length > 5 ? ', \u2026' : ''); };
+                        if (due.length) { n++; ovLine(box, String(due.length), t('ov.live.pwdue').replace('{n}', due.length).replace('{names}', nm(due)), 'dry'); }
+                        if (wait.length) { n++; ovLine(box, String(wait.length), t('ov.live.pw').replace('{n}', wait.length).replace('{names}', nm(wait)), 'ext'); }
                     }
                     if (sl && sl.enabled && sl.external >= sl.limit && !$('StreamLimitDryRun').checked) { n++; ovLine(box, '!', t('ov.live.full').replace('{n}', sl.external).replace('{max}', sl.limit), 'dry'); }
                     if (sl && sl.enabled && $('StreamLimitDryRun').checked) { n++; ovLine(box, 'i', t('ov.live.dry'), 'ext'); }
@@ -1464,6 +1621,7 @@
                 if (name === 'announce') { refreshAnn(); }
                 if (name === 'stats') { refreshStats(); }
                 if (name === 'accounts' || name === 'overview') { refreshAccounts(); }
+                if (name === 'accounts') { refreshPasswords(); }
                 if (name === 'overview') { refreshOverview(); }
             }
             page.querySelectorAll('[data-tab]').forEach(function (el) {

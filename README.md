@@ -230,12 +230,23 @@ an account; you do that yourself in Dashboard → Users.
 - **Inactive accounts.** Accounts with no activity (or login) for 30 days or more (configurable), plus accounts that were never
   used. Administrators and disabled accounts are marked.
 
+- **Password not changed.** Jellyfin keeps no creation date and no "password changed" date, so the plugin notes when it
+  *first sees* an account (within a minute of creating it) and keeps a short fingerprint of the password hash. If the
+  fingerprint changes, the password was changed and the account is safe for good (logging in does not count as a change).
+  Setting `What to do`: *Off* (default), *Only show the list*, *Dry run* (the log and the audit list show which accounts
+  **would** be deleted) or *Delete accounts automatically* after N days (default 14).
+  **Brakes:** off by default; administrators, accounts without a password and ignored names are never touched; accounts that
+  already existed when you switched it on are exempt unless you opt in; the account is checked again right before deleting;
+  and if more than 3 accounts are past the deadline at the same moment, nothing is deleted. Deleting is permanent. Every
+  (dry-run) deletion is written to the Jellyfin log and kept in an audit list. If the plugin's file is lost, every account
+  counts as "existing" again, which is the safe direction. Start with *Dry run*.
+
 **Honest limits.** This is a hint, not proof: two people in one household share one address (so that is *not* flagged), one
 person with a phone and a home connection has two addresses, and IPv6 addresses are grouped per /64 network. Behind a reverse
 proxy or tunnel the real addresses are only visible when Jellyfin trusts the forwarded address; if every outside session comes
 from the proxy itself, the tab says so instead of showing nothing. You can ignore accounts (for example your own) by name.
 
-**Privacy.** Addresses are kept for 14 days in `HappyFin.accounts.json` in the plugin configuration folder of your server.
+**Privacy.** Addresses are kept for 14 days in `HappyFin.accounts.json` (and, for the password watch, a short password-hash fingerprint in `HappyFin.passwords.json`) in the plugin configuration folder of your server.
 Nothing leaves the server and nothing is committed to the repository. *Clear sharing history* wipes the file;
 *Detect account sharing* switches recording off.
 
