@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.14",
+        "changelog": "Server announcement: an editable default message, in Dutch out of the box",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.14/HappyFin_0.1.1.14.zip",
+        "checksum": "77944180825c3b4095d6664205e662eb",
+        "timestamp": "2026-12-22T21:49:03Z"
+      },
+      {
         "version": "0.1.1.13",
         "changelog": "Subscriptions: access until a date, and a streaming limit per user",
         "targetAbi": "12.4.0.0",
