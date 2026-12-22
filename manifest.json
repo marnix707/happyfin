@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.15",
+        "changelog": "Settings page: sections per tab, \"Already changed\" button, fix \"undefined days ago\"",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.15/HappyFin_0.1.1.15.zip",
+        "checksum": "959a30f7c608c478fd0aa4505b8f0c40",
+        "timestamp": "2026-12-22T22:35:03Z"
+      },
+      {
         "version": "0.1.1.14",
         "changelog": "Server announcement: an editable default message, in Dutch out of the box",
         "targetAbi": "12.4.0.0",
