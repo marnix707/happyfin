@@ -432,6 +432,12 @@
                                 <textarea id="AnnText" is="emby-textarea" class="emby-textarea" rows="4" maxlength="1000" style="width: 100%;"></textarea>
                                 <div class="fieldDescription" data-i18n="an.text.help"></div>
                             </div>
+                            <div class="hf-actions">
+                                <button id="AnnSaveDefault" is="emby-button" type="button" class="raised emby-button">
+                                    <span class="material-icons" aria-hidden="true" style="margin-right:.3em">bookmark</span><span data-i18n="an.default.save"></span>
+                                </button>
+                            </div>
+                            <div id="AnnDefaultResult" class="fieldDescription" role="status" style="margin-top:.6em" data-i18n="an.default.help"></div>
                         </div>
                     </div>
 
@@ -760,7 +766,11 @@
                     'an.kind.restart': 'The server restarts',
                     'an.kind.shutdown': 'The server goes offline',
                     'an.kind.maintenance': 'Maintenance',
-                    'an.kind.custom': 'Something else (own text)',
+                    'an.kind.custom': 'My default / own text',
+                    'an.default.save': 'Save as default',
+                    'an.default.help': 'This title and text are filled in every time. Change them and save to make that your new default.',
+                    'an.default.saved': 'Saved as your default.',
+                    'an.default.empty': 'Fill in a title and a text first.',
                     'an.minutes': 'In how many minutes (optional)',
                     'an.minutes.help': 'Leave empty for \u201csoon\u201d. Viewers see \u201cin about N minutes\u201d, counted from the moment they see it. 0 = right now.',
                     'an.reason': 'Reason',
@@ -1054,7 +1064,11 @@
                     'an.kind.restart': 'De server herstart',
                     'an.kind.shutdown': 'De server gaat uit',
                     'an.kind.maintenance': 'Onderhoud',
-                    'an.kind.custom': 'Iets anders (eigen tekst)',
+                    'an.kind.custom': 'Mijn standaard / eigen tekst',
+                    'an.default.save': 'Bewaar als standaard',
+                    'an.default.help': 'Deze titel en tekst staan elke keer klaar. Pas ze aan en bewaar ze om je nieuwe standaard te maken.',
+                    'an.default.saved': 'Bewaard als je standaard.',
+                    'an.default.empty': 'Vul eerst een titel en een tekst in.',
                     'an.minutes': 'Over hoeveel minuten (optioneel)',
                     'an.minutes.help': 'Leeg laten voor \u201cbinnenkort\u201d. Kijkers zien \u201cover ongeveer N minuten\u201d, geteld vanaf het moment dat ze het zien. 0 = nu.',
                     'an.reason': 'Reden',
@@ -1347,6 +1361,11 @@
                 $('StreamLimitMessageText').value = config.StreamLimitMessageText || '';
                 $('StreamLimitShowWatchers').checked = config.StreamLimitShowWatchers !== false;
                 $('AnnouncementsEnabled').checked = config.AnnouncementsEnabled !== false;
+                // The default announcement is ready to send as soon as the tab is opened.
+                $('AnnKind').value = 'custom';
+                $('AnnTitle').value = config.AnnouncementDefaultTitle || '';
+                $('AnnText').value = config.AnnouncementDefaultText || '';
+                updateAnnKind();
                 $('StatisticsEnabled').checked = config.StatisticsEnabled !== false;
                 $('StatisticsWatchedSeconds').value = config.StatisticsWatchedSeconds || 30;
                 $('StatisticsWatchedPercent').value = config.StatisticsWatchedPercent || 0;
@@ -1636,6 +1655,18 @@
             }
             function updateAnnKind() { $('AnnCustom').hidden = $('AnnKind').value !== 'custom'; }
             $('AnnKind').addEventListener('change', updateAnnKind);
+            $('AnnSaveDefault').addEventListener('click', function () {
+                var title = $('AnnTitle').value.trim(), text = $('AnnText').value.trim();
+                if (!title || !text) { $('AnnDefaultResult').textContent = t('an.default.empty'); return; }
+                var fail = function () { $('AnnDefaultResult').textContent = t('save.err'); };
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    config.AnnouncementDefaultTitle = title;
+                    config.AnnouncementDefaultText = text;
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(function () {
+                        $('AnnDefaultResult').textContent = t('an.default.saved');
+                    }, fail);
+                }, fail);
+            });
 
             function refreshAnn() {
                 ApiClient.getJSON(ApiClient.getUrl('HappyFin/Announcement')).then(function (st) {

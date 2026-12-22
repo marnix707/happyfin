@@ -193,6 +193,9 @@ either; the check is simply whether the screen appears on that TV.
 message, in warning colours. Send it from the *Server announcement* tab on the settings page (with a **Preview** button
 that shows exactly what viewers will see) and **Withdraw** it again if plans change.
 
+A **default message** is ready to send when you open the tab (Dutch out of the box: *Even herstarten*, "the server may drop
+for a moment but is back in 1 minute"). Change the title or text and click **Save as default** to keep your own.
+
 - **This only shows a message.** It never restarts or stops the server itself; you do that yourself.
 - Web client and TV web apps show it within a few seconds, in the viewer's language (English or Dutch). A device that
   opens Jellyfin during the next minutes sees it too. Each device sees it once; your own device does not get a pop-up for

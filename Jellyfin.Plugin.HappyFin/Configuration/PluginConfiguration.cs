@@ -102,6 +102,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Allow the admin to send server announcements. On by default; it only adds the (small) web script.</summary>
     public bool AnnouncementsEnabled { get; set; } = true;
 
+    /// <summary>Title of the announcement that is ready to send when the tab is opened (Dutch by default, editable).</summary>
+    public string AnnouncementDefaultTitle { get; set; } = "Even herstarten";
+
+    /// <summary>Text of that announcement.</summary>
+    public string AnnouncementDefaultText { get; set; } = "Misschien valt de server even weg, maar over 1 minuut staat hij weer aan.";
+
     // ------------------------------------------------------------------
     // Feature 4: user count and statistics  (Services/Statistics/)
     // ------------------------------------------------------------------
