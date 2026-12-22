@@ -106,8 +106,21 @@
     #HappyFinConfigPage .hf-gb-tip { position: absolute; z-index: 3; pointer-events: none; padding: .5em .7em; border-radius: 8px; font-size: .85em;
         background: rgba(16,16,16,.95); color: #fff; border: 1px solid rgba(255,255,255,.25); white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
     #HappyFinConfigPage .hf-gb-tip i { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .4em; }
+    #HappyFinConfigPage .hf-sub { border: 1px solid var(--hf-line); border-radius: 12px; padding: .8em 1em; margin: 0 0 .7em; }
+    #HappyFinConfigPage .hf-sub-head { display: flex; flex-wrap: wrap; align-items: center; gap: .7em; margin-bottom: .6em; }
+    #HappyFinConfigPage .hf-sub-head strong { font-size: 1.05em; overflow-wrap: anywhere; flex: 1; min-width: 8em; }
+    #HappyFinConfigPage .hf-sub-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; margin-top: .4em; }
+    #HappyFinConfigPage .hf-sub-line .lbl { opacity: .75; min-width: 9em; }
+    #HappyFinConfigPage .hf-sub-line button, #HappyFinConfigPage .hf-sub-line input { font: inherit; color: inherit; padding: .4em .8em;
+        border-radius: 8px; border: 1px solid var(--hf-line); background: rgba(128,128,128,.12); }
+    #HappyFinConfigPage .hf-sub-line button { cursor: pointer; }
+    #HappyFinConfigPage .hf-sub-line button:hover, #HappyFinConfigPage .hf-sub-line button:focus-visible { border-color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-sub-line input[type=date] { color-scheme: dark; }
+    #HappyFinConfigPage .hf-sub-line input[type=number] { width: 9em; }
+    #HappyFinConfigPage #SubscriptionMessageText { box-sizing: border-box; }
     @media (max-width: 860px) {
         #HappyFinConfigPage .hf-gb { grid-template-columns: minmax(0, 1fr); }
+        #HappyFinConfigPage .hf-sub-line .lbl { min-width: 100%; }
         #HappyFinConfigPage .hf-layout { flex-direction: column; gap: 1em; }
         #HappyFinConfigPage .hf-nav { position: static; flex: none; width: 100%; flex-direction: row; overflow-x: auto; }
         #HappyFinConfigPage .hf-nav button { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
@@ -131,6 +144,7 @@
                     <button type="button" data-tab="announce"><span class="material-icons" aria-hidden="true">campaign</span><span data-i18n="an.title"></span></button>
                     <button type="button" data-tab="stats"><span class="material-icons" aria-hidden="true">insights</span><span data-i18n="st.title"></span></button>
                     <button type="button" data-tab="accounts"><span class="material-icons" aria-hidden="true">manage_accounts</span><span data-i18n="ac.title"></span></button>
+                    <button type="button" data-tab="subs"><span class="material-icons" aria-hidden="true">event_available</span><span data-i18n="su.title"></span></button>
                 </nav>
 
                 <div class="hf-main">
@@ -181,6 +195,10 @@
                         <button type="button" class="hf-tile" data-goto="accounts">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">manage_accounts</span><span data-i18n="ac.title"></span></span><span id="OvAccounts" class="hf-pill"></span></span>
                             <span class="desc" data-i18n="ov.ac"></span>
+                        </button>
+                        <button type="button" class="hf-tile" data-goto="subs">
+                            <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">event_available</span><span data-i18n="su.title"></span></span><span id="OvSubs" class="hf-pill"></span></span>
+                            <span class="desc" data-i18n="ov.su"></span>
                         </button>
                         <div class="hf-tile soon">
                             <span class="top"><span class="name"><span class="material-icons" aria-hidden="true">add_circle_outline</span><span data-i18n="ov.soon.title"></span></span></span>
@@ -621,6 +639,60 @@
                   </div>
                 </section>
 
+                <!-- ============================================================
+                     Feature 6: Subscriptions (access until a date) + per-user streaming limit. Changes in the list are
+                     applied at once; only the settings at the bottom need Save.
+                     ============================================================ -->
+                <section data-panel="subs" id="section-subs" hidden>
+                  <div class="hf-card">
+                    <div class="hf-card-head">
+                        <span class="material-icons" aria-hidden="true">event_available</span>
+                        <div class="hf-grow"><h3 data-i18n="su.title"></h3><p data-i18n="su.intro"></p></div>
+                        <span id="SubsPill" class="hf-pill"></span>
+                    </div>
+                    <div class="hf-group">
+                        <h4 data-i18n="su.grp.accounts"></h4>
+                        <div class="fieldDescription" data-i18n="su.accounts.help"></div>
+                        <div id="SuResult" class="fieldDescription" role="status" style="margin:.5em 0"></div>
+                        <div id="SuRows"></div>
+                        <div class="hf-callout" style="margin-top:1em" data-i18n="su.mbps.help"></div>
+                        <datalist id="SuMbpsList"><option value="4"></option><option value="8"></option><option value="10"></option><option value="20"></option><option value="40"></option></datalist>
+                    </div>
+                    <div class="hf-group">
+                        <h4 data-i18n="ac.grp.settings"></h4>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="SubscriptionsEnabled" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="su.enabled"></span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription" data-i18n="su.enabled.help"></div>
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="SubscriptionExpiryAction" data-i18n="su.action"></label>
+                            <select id="SubscriptionExpiryAction" is="emby-select" class="emby-select-withcolor emby-select">
+                                <option value="access" data-i18n="su.action.access"></option>
+                                <option value="disable" data-i18n="su.action.disable"></option>
+                            </select>
+                            <div class="fieldDescription" data-i18n="su.action.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="SubscriptionWarnDays" data-i18n="su.warn"></label>
+                            <input id="SubscriptionWarnDays" type="number" is="emby-input" min="0" max="60" />
+                            <div class="fieldDescription" data-i18n="su.warn.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="SubscriptionMessageTitle" data-i18n="su.msg.title"></label>
+                            <input id="SubscriptionMessageTitle" type="text" is="emby-input" maxlength="100" />
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="SubscriptionMessageText" data-i18n="su.msg.text"></label>
+                            <textarea id="SubscriptionMessageText" class="emby-textarea" rows="4" maxlength="1000" style="width:100%"></textarea>
+                            <div class="fieldDescription" data-i18n="su.msg.help"></div>
+                        </div>
+                    </div>
+                  </div>
+                </section>
+
                 <!-- Next features go here as their own <section data-panel="..."> (plus a nav button and an overview tile). -->
 
                 <div class="hf-savebar">
@@ -782,6 +854,44 @@
                     'ov.live.ann': 'A server announcement is active ({kind}).',
                     'ov.live.proxy': 'Outside sessions all come from your proxy, so account sharing cannot be detected.',
                     'ov.live.dry': 'The stream limit is in dry run: it only logs.',
+                    'su.title': 'Subscriptions',
+                    'ov.su': 'Give accounts access until a date and set their streaming speed.',
+                    'su.intro': 'Access for a limited time: when the date passes the access is taken away and the user is told. Extending it gives everything back. Nothing is deleted.',
+                    'su.grp.accounts': 'Accounts',
+                    'su.accounts.help': 'Changes here are applied <strong>at once</strong>. Adding a period counts from the current end date, or from now when there is none or it has passed. Accounts without an end date are never touched; administrators cannot get one.',
+                    'su.add': 'Add access',
+                    'su.p.day': '+1 day',
+                    'su.p.week': '+1 week',
+                    'su.p.month': '+1 month',
+                    'su.p.quarter': '+3 months',
+                    'su.p.year': '+1 year',
+                    'su.until': 'Access up to and including',
+                    'su.set': 'Set',
+                    'su.clear': 'No end date',
+                    'su.confirm.past': 'This date has passed, so {user} loses access right now. Continue?',
+                    'su.state.none': 'no end date',
+                    'su.state.active': 'until {date} ({n} days)',
+                    'su.state.expired': 'ended {date}',
+                    'su.state.blocked': 'blocked since {date}',
+                    'su.saved': 'Saved.',
+                    'su.pill.ended': '{n} ended',
+                    'su.pill.active': '{n} with an end date',
+                    'su.mbps': 'Streaming limit',
+                    'su.mbps.none': 'no limit',
+                    'su.mbps.help': '<strong>Mbps</strong> is Jellyfin’s own limit per user and counts for connections from <strong>outside</strong> only. Jellyfin must see the real viewer address: behind Pangolin add the proxy under Dashboard → Networking → Known proxies. To stay under the limit Jellyfin converts the video (the user needs permission to transcode, and it costs server power). A change counts from the next time something is started.',
+                    'su.enabled': 'Apply end dates',
+                    'su.enabled.help': 'Switching this off gives blocked accounts their access back; the dates are kept.',
+                    'su.action': 'What happens at the end',
+                    'su.action.access': 'No media: can still log in and sees the message',
+                    'su.action.disable': 'Disable the account: cannot log in',
+                    'su.action.help': 'The first is recommended: the user can read why nothing plays. A disabled account only gets the message if it is online at that moment; later it just sees that logging in fails.',
+                    'su.warn': 'Warn this many days before the end',
+                    'su.warn.help': '0 = no warning. Default 3.',
+                    'su.msg.title': 'Own title when access has ended (optional)',
+                    'su.msg.text': 'Own text when access has ended (optional)',
+                    'su.msg.help': 'Empty = built-in text in the viewer’s language. <code>{date}</code> becomes the end date. Formatting as in the welcome message.',
+                    'ov.live.suended': 'Access ended: {names}.',
+                    'ov.live.susoon': 'Access ends within 7 days: {names}.',
                     'save.err': 'Saving failed. Check the connection and try again.',
                     'ov.live.err': 'Could not load everything.',
                     'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
@@ -1038,6 +1148,44 @@
                     'ov.live.ann': 'Er staat een serverbericht actief ({kind}).',
                     'ov.live.proxy': 'Alle externe sessies komen van je proxy, dus account delen kan niet worden opgemerkt.',
                     'ov.live.dry': 'De streamlimiet staat op proefdraaien: er wordt alleen gelogd.',
+                    'su.title': 'Abonnementen',
+                    'ov.su': 'Geef accounts toegang tot een datum en stel hun streamsnelheid in.',
+                    'su.intro': 'Toegang voor een bepaalde tijd: is de datum voorbij, dan gaat de toegang weg en krijgt de gebruiker een bericht. Verlengen geeft alles terug. Er wordt niets verwijderd.',
+                    'su.grp.accounts': 'Accounts',
+                    'su.accounts.help': 'Wijzigingen hier gaan <strong>meteen</strong> in. Een periode erbij telt vanaf de huidige einddatum, of vanaf nu als die er niet is of al voorbij is. Accounts zonder einddatum worden nooit aangeraakt; beheerders kunnen er geen krijgen.',
+                    'su.add': 'Toegang erbij',
+                    'su.p.day': '+1 dag',
+                    'su.p.week': '+1 week',
+                    'su.p.month': '+1 maand',
+                    'su.p.quarter': '+3 maanden',
+                    'su.p.year': '+1 jaar',
+                    'su.until': 'Toegang t/m',
+                    'su.set': 'Instellen',
+                    'su.clear': 'Geen einddatum',
+                    'su.confirm.past': 'Deze datum is al voorbij, dus {user} verliest nu meteen de toegang. Doorgaan?',
+                    'su.state.none': 'geen einddatum',
+                    'su.state.active': 't/m {date} ({n} dagen)',
+                    'su.state.expired': 'verlopen op {date}',
+                    'su.state.blocked': 'geblokkeerd sinds {date}',
+                    'su.saved': 'Opgeslagen.',
+                    'su.pill.ended': '{n} verlopen',
+                    'su.pill.active': '{n} met einddatum',
+                    'su.mbps': 'Streamlimiet',
+                    'su.mbps.none': 'geen limiet',
+                    'su.mbps.help': '<strong>Mbps</strong> is de eigen limiet van Jellyfin per gebruiker en geldt alleen voor verbindingen van <strong>buiten</strong>. Jellyfin moet het echte adres van de kijker zien: voeg achter Pangolin de proxy toe bij Dashboard → Netwerk → Bekende proxy’s. Om onder de limiet te blijven zet Jellyfin de video om (de gebruiker moet mogen transcoderen, en het kost rekenkracht van de server). Een wijziging geldt vanaf de volgende keer dat iets wordt gestart.',
+                    'su.enabled': 'Einddatums toepassen',
+                    'su.enabled.help': 'Zet je dit uit, dan krijgen geblokkeerde accounts hun toegang terug; de datums blijven bewaard.',
+                    'su.action': 'Wat er gebeurt op de einddatum',
+                    'su.action.access': 'Geen media: kan nog inloggen en ziet het bericht',
+                    'su.action.disable': 'Account uitschakelen: kan niet inloggen',
+                    'su.action.help': 'De eerste is aan te raden: de gebruiker kan lezen waarom er niets afspeelt. Een uitgeschakeld account krijgt het bericht alleen als het op dat moment online is; daarna ziet het alleen dat inloggen niet lukt.',
+                    'su.warn': 'Waarschuwen zoveel dagen voor het einde',
+                    'su.warn.help': '0 = niet waarschuwen. Standaard 3.',
+                    'su.msg.title': 'Eigen titel als de toegang is verlopen (optioneel)',
+                    'su.msg.text': 'Eigen tekst als de toegang is verlopen (optioneel)',
+                    'su.msg.help': 'Leeg = ingebouwde tekst in de taal van de kijker. <code>{date}</code> wordt de einddatum. Opmaak zoals in het welkomstbericht.',
+                    'ov.live.suended': 'Toegang verlopen: {names}.',
+                    'ov.live.susoon': 'Toegang stopt binnen 7 dagen: {names}.',
                     'save.err': 'Opslaan is mislukt. Controleer de verbinding en probeer het opnieuw.',
                     'ov.live.err': 'Niet alles kon worden geladen.',
                     'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
@@ -1210,6 +1358,11 @@
                 $('PasswordWatchDays').value = config.PasswordWatchDays || 14;
                 $('PasswordWatchIncludeExisting').checked = !!config.PasswordWatchIncludeExisting;
                 $('PasswordWatchIgnoreUsers').value = config.PasswordWatchIgnoreUsers || '';
+                $('SubscriptionsEnabled').checked = config.SubscriptionsEnabled !== false;
+                $('SubscriptionExpiryAction').value = config.SubscriptionExpiryAction === 'disable' ? 'disable' : 'access';
+                $('SubscriptionWarnDays').value = config.SubscriptionWarnDays === undefined ? 3 : config.SubscriptionWarnDays;
+                $('SubscriptionMessageTitle').value = config.SubscriptionMessageTitle || '';
+                $('SubscriptionMessageText').value = config.SubscriptionMessageText || '';
                 updatePwHelp();
                 updateStreamLimitHint();
             }
@@ -1249,6 +1402,13 @@
                 config.PasswordWatchIncludeExisting = $('PasswordWatchIncludeExisting').checked;
                 config.PasswordWatchIgnoreUsers = $('PasswordWatchIgnoreUsers').value.trim();
                 $('PasswordWatchDays').value = config.PasswordWatchDays;
+                var warn = parseInt($('SubscriptionWarnDays').value, 10);
+                config.SubscriptionsEnabled = $('SubscriptionsEnabled').checked;
+                config.SubscriptionExpiryAction = $('SubscriptionExpiryAction').value;
+                config.SubscriptionWarnDays = (isNaN(warn) || warn < 0) ? 3 : Math.min(warn, 60);
+                config.SubscriptionMessageTitle = $('SubscriptionMessageTitle').value;
+                config.SubscriptionMessageText = $('SubscriptionMessageText').value;
+                $('SubscriptionWarnDays').value = config.SubscriptionWarnDays;
             }
 
             function updateStreamLimitHint() {
@@ -1452,7 +1612,7 @@
                 liveTimer = setInterval(function () {
                     if (!document.body.contains(page)) { stopLive(); return; }
                     if (document.hidden) { return; }
-                    refreshLive(); refreshStats(); refreshAccounts(); refreshPasswords(); refreshOverview();
+                    refreshLive(); refreshStats(); refreshAccounts(); refreshPasswords(); refreshOverview(); refreshSubs();
                 }, 5000);
                 setTimeout(refreshLive, 300);
                 refreshAnn();
@@ -1844,6 +2004,111 @@
                 }, function () { });
             }
 
+            // ---------- Feature 6: Subscriptions + per-user Mbps ----------
+            var suSig = '';
+            function suEl(tag, cls, text) {
+                var e = document.createElement(tag);
+                if (cls) { e.className = cls; }
+                if (text !== undefined) { e.textContent = text; }
+                return e;
+            }
+            function suPost(path, body) {
+                $('SuResult').textContent = '';
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HappyFin/Subscriptions/' + path), data: JSON.stringify(body), contentType: 'application/json' }).then(function () {
+                    $('SuResult').textContent = t('su.saved');
+                    suSig = '';
+                    refreshSubs();
+                }, function (e) {
+                    var fail = function (msg) { $('SuResult').textContent = t('an.err') + msg; suSig = ''; refreshSubs(); };
+                    if (e && e.text) { e.text().then(fail, function () { fail(e.status); }); } else { fail((e && (e.responseText || e.status)) || ''); }
+                });
+            }
+            function suDate(iso) { return new Date(iso).toLocaleDateString(); }
+            function suInput(iso) {
+                var d = new Date(iso), p = function (n) { return (n < 10 ? '0' : '') + n; };
+                return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+            }
+            function suStatus(r) {
+                if (r.state === 'blocked') { return { cls: 'dry', text: t('su.state.blocked').replace('{date}', suDate(r.expiresAt)) }; }
+                if (r.state === 'expired') { return { cls: 'dry', text: t('su.state.expired').replace('{date}', suDate(r.expiresAt)) }; }
+                if (r.state === 'active') { return { cls: r.daysLeft <= 7 ? 'dry' : 'on', text: t('su.state.active').replace('{date}', suDate(r.expiresAt)).replace('{n}', r.daysLeft) }; }
+                return { cls: '', text: t(r.disabled ? 'ac.disabled' : 'su.state.none') };
+            }
+            function suRow(r) {
+                var box = suEl('div', 'hf-sub');
+                var head = suEl('div', 'hf-sub-head'), st = suStatus(r);
+                head.appendChild(suEl('strong', '', r.user));
+                if (r.admin) { head.appendChild(suEl('span', 'hf-pill ext', t('ac.admin'))); }
+                head.appendChild(suEl('span', 'hf-pill ' + st.cls, st.text));
+                box.appendChild(head);
+
+                if (!r.admin) {
+                    var line = suEl('div', 'hf-sub-line');
+                    line.appendChild(suEl('span', 'lbl', t('su.add')));
+                    ['day', 'week', 'month', 'quarter', 'year'].forEach(function (p) {
+                        var b = suEl('button', '', t('su.p.' + p)); b.type = 'button'; b.setAttribute('data-period', p);
+                        b.addEventListener('click', function () { suPost(r.id, { period: p }); });
+                        line.appendChild(b);
+                    });
+                    box.appendChild(line);
+
+                    var exact = suEl('div', 'hf-sub-line');
+                    exact.appendChild(suEl('span', 'lbl', t('su.until')));
+                    var date = suEl('input'); date.type = 'date'; date.setAttribute('aria-label', t('su.until') + ' ' + r.user);
+                    if (r.expiresAt) { date.value = suInput(r.expiresAt); }
+                    var set = suEl('button', '', t('su.set')); set.type = 'button'; set.setAttribute('data-act', 'set');
+                    set.addEventListener('click', function () {
+                        var v = date.value.split('-');
+                        if (v.length !== 3) { return; }
+                        var end = new Date(+v[0], +v[1] - 1, +v[2], 23, 59, 59);   // the whole chosen day still counts
+                        if (end < new Date() && !window.confirm(t('su.confirm.past').replace('{user}', r.user))) { return; }
+                        suPost(r.id, { until: end.toISOString() });
+                    });
+                    exact.appendChild(date); exact.appendChild(set);
+                    if (r.expiresAt || r.state === 'blocked') {
+                        var clear = suEl('button', '', t('su.clear')); clear.type = 'button'; clear.setAttribute('data-act', 'clear');
+                        clear.addEventListener('click', function () { suPost(r.id, { clear: true }); });
+                        exact.appendChild(clear);
+                    }
+                    box.appendChild(exact);
+                }
+
+                var speed = suEl('div', 'hf-sub-line');
+                speed.appendChild(suEl('span', 'lbl', t('su.mbps')));
+                var mbps = suEl('input'); mbps.type = 'number'; mbps.min = '0'; mbps.max = '1000'; mbps.step = 'any';
+                mbps.setAttribute('list', 'SuMbpsList'); mbps.setAttribute('aria-label', t('su.mbps') + ' ' + r.user);
+                mbps.placeholder = t('su.mbps.none'); mbps.value = r.mbps > 0 ? r.mbps : '';
+                var send = function () {
+                    var v = mbps.value.trim() === '' ? 0 : parseFloat(mbps.value.replace(',', '.'));
+                    if (!isNaN(v) && v !== r.mbps) { suPost(r.id + '/Bitrate', { mbps: v }); }
+                };
+                mbps.addEventListener('change', send);
+                mbps.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); mbps.blur(); } });   // do not submit the whole form
+                speed.appendChild(mbps); speed.appendChild(suEl('span', '', 'Mbps'));
+                box.appendChild(speed);
+                return box;
+            }
+            function suPills(d) {
+                var ended = d.rows.filter(function (r) { return r.state === 'blocked' || r.state === 'expired'; }).length;
+                var active = d.rows.filter(function (r) { return r.state === 'active'; }).length;
+                [$('SubsPill'), $('OvSubs')].forEach(function (el) {
+                    el.className = 'hf-pill' + (!d.enabled ? '' : (ended ? ' dry' : ' on'));
+                    el.textContent = !d.enabled ? t('pill.off') : (ended ? t('su.pill.ended').replace('{n}', ended) : t('su.pill.active').replace('{n}', active));
+                });
+            }
+            function refreshSubs() {
+                if (page.querySelector('[data-panel=subs]').hidden && page.querySelector('[data-panel=overview]').hidden) { return; }
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Subscriptions')).then(function (d) {
+                    suPills(d);
+                    var box = $('SuRows'), sig = JSON.stringify([d.rows, lang]);
+                    // Not while the admin is typing a date or number: redrawing would wipe it.
+                    if (sig === suSig || (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) { return; }
+                    suSig = sig;
+                    box.textContent = '';
+                    d.rows.forEach(function (r) { box.appendChild(suRow(r)); });
+                }, function () { });
+            }
+
             // ---------- Overview: what needs attention + who is watching ----------
             // Combines the four admin endpoints. Everything from the server goes in via textContent.
             function ovLine(box, icon, text, cls) {
@@ -1855,8 +2120,8 @@
             function refreshOverview() {
                 if (page.querySelector('[data-panel=overview]').hidden) { return; }
                 var get = function (u) { return ApiClient.getJSON(ApiClient.getUrl(u)).then(function (x) { return x; }, function () { return null; }); };
-                Promise.all([get('HappyFin/Statistics'), get('HappyFin/Accounts'), get('HappyFin/StreamLimit/Status'), get('HappyFin/Announcement'), get('HappyFin/Accounts/Passwords')]).then(function (r) {
-                    var st = r[0], ac = r[1], sl = r[2], an = r[3], pw = r[4];
+                Promise.all([get('HappyFin/Statistics'), get('HappyFin/Accounts'), get('HappyFin/StreamLimit/Status'), get('HappyFin/Announcement'), get('HappyFin/Accounts/Passwords'), get('HappyFin/Subscriptions')]).then(function (r) {
+                    var st = r[0], ac = r[1], sl = r[2], an = r[3], pw = r[4], su = r[5];
                     if (st) { $('OvNumAccounts').textContent = st.users; $('OvNumOnline').textContent = st.online; $('OvNumWatching').textContent = st.watching; }
                     if (sl) { $('OvNumOutside').textContent = sl.external + (sl.enabled ? ' / ' + sl.limit : ''); }
                     var box = $('OvAttention'); box.textContent = '';
@@ -1881,6 +2146,13 @@
                         var nm = function (a) { return a.slice(0, 5).map(function (x) { return x.user; }).join(', ') + (a.length > 5 ? ', \u2026' : ''); };
                         if (due.length) { n++; ovLine(box, String(due.length), t('ov.live.pwdue').replace('{n}', due.length).replace('{names}', nm(due)), 'dry'); }
                         if (wait.length) { n++; ovLine(box, String(wait.length), t('ov.live.pw').replace('{n}', wait.length).replace('{names}', nm(wait)), 'ext'); }
+                    }
+                    if (su && su.enabled) {
+                        var names = function (a) { return a.slice(0, 5).map(function (x) { return x.user; }).join(', ') + (a.length > 5 ? ', \u2026' : ''); };
+                        var gone = su.rows.filter(function (x) { return x.state === 'blocked' || x.state === 'expired'; });
+                        var soon = su.rows.filter(function (x) { return x.state === 'active' && x.daysLeft <= 7; });
+                        if (gone.length) { n++; ovLine(box, String(gone.length), t('ov.live.suended').replace('{names}', names(gone)), 'dry'); }
+                        if (soon.length) { n++; ovLine(box, String(soon.length), t('ov.live.susoon').replace('{names}', names(soon)), 'ext'); }
                     }
                     if (sl && sl.enabled && sl.external >= sl.limit && !$('StreamLimitDryRun').checked) { n++; ovLine(box, '!', t('ov.live.full').replace('{n}', sl.external).replace('{max}', sl.limit), 'dry'); }
                     if (sl && sl.enabled && $('StreamLimitDryRun').checked) { n++; ovLine(box, 'i', t('ov.live.dry'), 'ext'); }
@@ -1912,6 +2184,7 @@
                 if (name === 'stats') { refreshStats(); }
                 if (name === 'accounts' || name === 'overview') { refreshAccounts(); }
                 if (name === 'accounts') { refreshPasswords(); }
+                if (name === 'subs' || name === 'overview') { suSig = ''; refreshSubs(); }
                 if (name === 'overview') { refreshOverview(); }
             }
             page.querySelectorAll('[data-tab]').forEach(function (el) {

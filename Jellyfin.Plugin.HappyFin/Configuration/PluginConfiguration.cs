@@ -148,4 +148,23 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Account names (comma separated) that are never deleted by the password watch.</summary>
     public string PasswordWatchIgnoreUsers { get; set; } = string.Empty;
+
+    // ------------------------------------------------------------------
+    // Feature 6: subscriptions  (Services/Subscriptions/)
+    // ------------------------------------------------------------------
+
+    /// <summary>Apply end dates. On by default; only accounts to which you gave an end date are affected.</summary>
+    public bool SubscriptionsEnabled { get; set; } = true;
+
+    /// <summary>What happens at the end: "access" (can log in and see the message, no media) or "disable" (cannot log in).</summary>
+    public string SubscriptionExpiryAction { get; set; } = "access";
+
+    /// <summary>So many days before the end the user gets a warning (0 = none).</summary>
+    public int SubscriptionWarnDays { get; set; } = 3;
+
+    /// <summary>Own title of the "has ended" message (empty = built-in).</summary>
+    public string SubscriptionMessageTitle { get; set; } = string.Empty;
+
+    /// <summary>Own text of the "has ended" message (empty = built-in; <c>{date}</c> = the end date).</summary>
+    public string SubscriptionMessageText { get; set; } = string.Empty;
 }

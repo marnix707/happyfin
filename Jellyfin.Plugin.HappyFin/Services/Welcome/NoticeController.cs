@@ -1,6 +1,7 @@
 using System.Net.Mime;
 using Jellyfin.Plugin.HappyFin.Services.Announcement;
 using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
+using Jellyfin.Plugin.HappyFin.Services.Subscriptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,9 +22,12 @@ public class NoticeController : ControllerBase
     private readonly StreamLimitNoticeStore _notices;
     private readonly AnnouncementService _announcements;
 
+    private readonly SubscriptionService _subscriptions;
+
     /// <summary>Created by ASP.NET.</summary>
-    public NoticeController(StreamLimitNoticeStore notices, AnnouncementService announcements)
+    public NoticeController(StreamLimitNoticeStore notices, AnnouncementService announcements, SubscriptionService subscriptions)
     {
+        _subscriptions = subscriptions;
         _notices = notices;
         _announcements = announcements;
     }
@@ -58,6 +62,11 @@ public class NoticeController : ControllerBase
         if (limit is not null)
         {
             return StreamLimitNoticeBuilder.ForWeb(limit, config, language);
+        }
+
+        if (_subscriptions.NoticeFor(userId, key, language) is { } subscription)
+        {
+            return subscription;
         }
 
         var announcement = config.AnnouncementsEnabled ? _announcements.TakeFor(key, now) : null;

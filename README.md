@@ -15,6 +15,7 @@ the dashboard, one section per feature. The plugin UI is available in **English 
 | 3 | Server announcement ("the server restarts soon") | **done** |
 | 4 | User count / statistics | **done** |
 | 5 | Accounts: account-sharing hints and inactive accounts | **done** |
+| 6 | Subscriptions: access until a date, and a streaming limit per user | **done** |
 
 ## Install via the plugin repository (recommended, with updates)
 
@@ -271,6 +272,32 @@ from the proxy itself, the tab says so instead of showing nothing. You can ignor
 Nothing leaves the server and nothing is committed to the repository. *Clear sharing history* wipes the file;
 *Detect account sharing* switches recording off.
 
+## Feature 6: Subscriptions (access until a date) and Mbps per user
+
+**What it does.** The *Subscriptions* tab (admins only) lists every account. Per account you can add a period (**+1 day,
++1 week, +1 month, +3 months, +1 year**) or pick the exact last day ("access up to and including"). Adding a period counts
+from the current end date, or from now when there is none. Changes are applied at once.
+
+**What happens at the end** (setting):
+
+- *No media* (default): the account can still log in, but has no libraries, cannot play or download and gets the message
+  **"Your access has ended"**. The server enforces this; playback that is running is stopped.
+- *Disable the account*: it cannot log in at all. It only gets the message if it is online at that moment.
+
+Extending the date, removing it or switching *Apply end dates* off gives back **exactly** the rights the account had
+before. Nothing is ever deleted. A few days before the end (default 3) the user gets a warning. The web client and TV web
+apps show the styled card; other apps that can be controlled get a plain pop-up.
+
+**Brakes.** Accounts without an end date are never touched; administrators cannot get one; the old rights are saved to disk
+before anything is changed. Do not edit the rights of a blocked account in the dashboard: they are overwritten when the old
+rights are put back. If `HappyFin.subscriptions.json` is lost, blocked accounts stay blocked and you restore them under
+Dashboard → Users.
+
+**Streaming limit (Mbps).** This sets Jellyfin's own *internet streaming bitrate limit* of that user. It only counts for
+connections from **outside**, so Jellyfin must see the viewer's real address (behind Pangolin: add the proxy under
+Dashboard → Networking → Known proxies). Jellyfin transcodes to stay under the limit, so the user needs permission to
+transcode and your server needs the power for it. A change counts from the next time something is started.
+
 ## Building
 
 Requires the **.NET 10 SDK**.
@@ -311,7 +338,8 @@ Jellyfin.Plugin.HappyFin/
 │                                 WelcomeNativeNotifier + WelcomeMarkup (plain-text pop-up for native apps)
 ├─ Services/Announcement/         feature 3: message to everyone who is online
 ├─ Services/Statistics/           feature 4: counting and history
-└─ Services/Accounts/             feature 5: sharing hints, inactive accounts, password watch
+├─ Services/Accounts/             feature 5: sharing hints, inactive accounts, password watch
+└─ Services/Subscriptions/        feature 6: access until a date, streaming limit per user
 tests/                            unit tests, plus service tests against a fake ISessionManager
 scripts/                          package.sh, update-manifest.py, check-private.sh, rename.sh
 build.yaml                        plugin metadata (used for the manifest)

@@ -8,7 +8,7 @@ targetAbi: "12.4.0.0"
 # LET OP: aanpassen aan 12.4
 framework: "net10.0"
 overview: "Home features for your own Jellyfin server in one plugin."
-description: "One plugin with one settings page where every feature has its own section. Features: a maximum of simultaneous streams from outside (works behind a reverse proxy such as Pangolin), a welcome message, server announcements, statistics and account checks. English and Dutch."
+description: "One plugin with one settings page where every feature has its own section. Features: a maximum of simultaneous streams from outside (works behind a reverse proxy such as Pangolin), a welcome message, server announcements, statistics, account checks and access for a limited time with a per-user streaming limit. English and Dutch."
 category: "General"
 owner: "marnix707"
 artifacts:

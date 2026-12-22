@@ -57,11 +57,12 @@ public sealed class WebClientInjector : IHostedService
         {
             try
             {
-                // The script is needed for the welcome screen, the stream limit "we are full" screen and server announcements.
+                // The script is needed for the welcome screen, the stream limit "we are full" screen, server announcements and subscription messages.
                 var enabled = Plugin.Instance is { } plugin
                     && (WelcomeModes.Of(plugin.Configuration) != WelcomeMode.Off
                         || (plugin.Configuration.StreamLimitEnabled && plugin.Configuration.StreamLimitNotifyViewer)
-                        || plugin.Configuration.AnnouncementsEnabled);
+                        || plugin.Configuration.AnnouncementsEnabled
+                        || plugin.Configuration.SubscriptionsEnabled);
                 var path = Path.Combine(_paths.WebPath, "index.html");
                 if (!File.Exists(path))
                 {

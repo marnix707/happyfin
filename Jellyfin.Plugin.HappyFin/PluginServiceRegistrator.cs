@@ -2,6 +2,7 @@ using Jellyfin.Plugin.HappyFin.Services.Accounts;
 using Jellyfin.Plugin.HappyFin.Services.Announcement;
 using Jellyfin.Plugin.HappyFin.Services.Statistics;
 using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
+using Jellyfin.Plugin.HappyFin.Services.Subscriptions;
 using Jellyfin.Plugin.HappyFin.Services.Welcome;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
@@ -40,6 +41,10 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<AccountsService>());
         serviceCollection.AddSingleton<PasswordWatchService>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<PasswordWatchService>());
+
+        // Feature 6: subscriptions (access until a date) and per-user streaming limit
+        serviceCollection.AddSingleton<SubscriptionService>();
+        serviceCollection.AddHostedService(sp => sp.GetRequiredService<SubscriptionService>());
 
         // Next features go here (each its own service in Services/<Name>/).
     }

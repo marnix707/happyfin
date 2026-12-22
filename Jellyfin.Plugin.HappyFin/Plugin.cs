@@ -40,7 +40,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     /// <inheritdoc />
     public override string Description =>
-        "Home features for your own Jellyfin server: stream limit, welcome message, server announcements, statistics (more to come).";
+        "Home features for your own Jellyfin server: stream limit, welcome message, server announcements, statistics, account checks and subscriptions.";
 
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages()

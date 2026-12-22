@@ -24,6 +24,7 @@ public class SessionManagerFake : DispatchProxy
     public List<SessionInfo> SessionList { get; } = [];
     public List<SentCommand> Sent { get; } = [];
     public bool ThrowOnMessage { get; set; }
+    public List<Guid> Revoked { get; } = [];
     public EventHandler<PlaybackProgressEventArgs>? StartHandlers { get; private set; }
     public EventHandler<PlaybackProgressEventArgs>? ProgressHandlers { get; private set; }
     public EventHandler<PlaybackStopEventArgs>? StoppedHandlers { get; private set; }
@@ -93,6 +94,10 @@ public class SessionManagerFake : DispatchProxy
 
             case "SendPlaystateCommand":
                 Record("playstate", args!);
+                return Task.CompletedTask;
+
+            case "RevokeUserTokens":
+                Revoked.Add((Guid)args![0]!);
                 return Task.CompletedTask;
 
             case "add_PlaybackStart":
