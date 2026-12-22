@@ -257,21 +257,21 @@ public class StatisticsServiceTests
         var options = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = null };
         var dto = new StatisticsDto(
             true, 1, 2, 3,
-            [new StatsDayRow("2026-03-10", 4, 5, 6, 7)],
-            new StatsSummary(8, 9.5, 10, 11, 12),
-            [new StatsTopRow("u", 1, 2)],
-            [new StatsTopRow("t", 3, 0)],
-            13, "2026-03-09", "2026-01-01");
+            [new StatsDayRow("2026-03-10", 4, 3, 5, 6, 7, "20:30", 8, "21:00")],
+            new StatsSummary(8, 7, 9.5, 10, 11, 12),
+            [new StatsTopRow("u", 1, 1, 2)],
+            [new StatsTopRow("t", 3, 2, 0)],
+            13, "2026-03-09", "2026-01-01", 30, 0);
         Assert.Equal(
-            "{\"enabled\":true,\"users\":1,\"online\":2,\"watching\":3,\"days\":[{\"date\":\"2026-03-10\",\"plays\":4,\"watchMinutes\":5,\"viewers\":6,\"peakStreams\":7}],"
-            + "\"last30\":{\"plays\":8,\"watchHours\":9.5,\"viewers\":10,\"peakStreams\":11,\"peakOnline\":12},"
-            + "\"topUsers\":[{\"name\":\"u\",\"plays\":1,\"minutes\":2}],\"topTitles\":[{\"name\":\"t\",\"plays\":3,\"minutes\":0}],"
-            + "\"allTimePeakStreams\":13,\"allTimePeakDate\":\"2026-03-09\",\"since\":\"2026-01-01\"}",
+            "{\"enabled\":true,\"users\":1,\"online\":2,\"watching\":3,\"days\":[{\"date\":\"2026-03-10\",\"plays\":4,\"watched\":3,\"watchMinutes\":5,\"viewers\":6,\"peakStreams\":7,\"peakStreamsAt\":\"20:30\",\"peakOnline\":8,\"peakOnlineAt\":\"21:00\"}],"
+            + "\"last30\":{\"plays\":8,\"watched\":7,\"watchHours\":9.5,\"viewers\":10,\"peakStreams\":11,\"peakOnline\":12},"
+            + "\"topUsers\":[{\"name\":\"u\",\"plays\":1,\"watched\":1,\"minutes\":2}],\"topTitles\":[{\"name\":\"t\",\"plays\":3,\"watched\":2,\"minutes\":0}],"
+            + "\"allTimePeakStreams\":13,\"allTimePeakDate\":\"2026-03-09\",\"since\":\"2026-01-01\",\"watchedSeconds\":30,\"watchedPercent\":0}",
             System.Text.Json.JsonSerializer.Serialize(dto, options));
 
         var page = new StreamReader(typeof(StatisticsDto).Assembly
             .GetManifestResourceStream("Jellyfin.Plugin.HappyFin.Configuration.configPage.html")!).ReadToEnd();
-        foreach (var name in new[] { "d.users", "d.online", "d.watching", "d.days", "d.last30", "d.topUsers", "d.topTitles", "d.allTimePeakStreams", "d.since", "x.watchMinutes", "x.plays", "x.peakStreams", "x.viewers", "x.date" })
+        foreach (var name in new[] { "d.users", "d.online", "d.watching", "d.days", "d.last30", "d.topUsers", "d.topTitles", "d.allTimePeakStreams", "d.since", "x.watchMinutes", "x.plays", "x.peakStreams", "x.viewers", "x.date", "x.watched", "x.peakOnline", "x.peakStreamsAt", "d.watchedSeconds" })
         {
             Assert.Contains(name, page);
         }

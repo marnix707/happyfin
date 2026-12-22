@@ -201,22 +201,42 @@ that shows exactly what viewers will see) and **Withdraw** it again if plans cha
 - Everything is kept in memory: after a server restart the announcement is gone. Admin only (non-admins get 403).
 - Setting *Allow server announcements* (on by default) controls whether the small web script is added to the web client.
 
-## Feature 4: Statistics (user count)
+## Feature 4: Statistics (user count, plays versus watched, graph builder)
 
 **What it does.** The *Statistics* tab on the settings page (admins only) shows how busy your server is:
 
 - **Right now:** number of accounts, people online (active in the last 10 minutes or playing), people watching, and the
   busiest moment of the last 30 days.
-- **Last 14 days:** plays per day and watching time per day, as two small bar charts (hover a bar for people and peak streams).
-- **Last 30 days:** totals, the most active viewers and the most played titles. A series counts as one title.
+- **Graph builder:** one large graph for the last 7, 14, 30 or 90 days. Pick on the left which values you want to see and
+  they are drawn together (a single value is drawn as bars, several as lines; hours get their own axis on the right).
+  Hover or tap for the exact numbers of a day, including *the time of day the peak was reached*. **Lock** a graph to keep
+  it: a new graph appears below with the values that are still free. Remove or unlock a graph to free its values. Your
+  layout is remembered in the browser. The values: plays, watched, watching time, different people, peak of simultaneous
+  streams and peak of people online at once (all per day).
+- **Last 30 days:** totals, the most active viewers and the most watched titles. A series counts as one title.
+
+**Play versus watched (the YouTube idea).** A **play** is every start. A play only counts as **watched** after real viewing,
+which filters out accidental clicks and quick skipping. This copies the split YouTube uses between a view that is merely
+started and one that is actually watched. YouTube has never published its exact minimum; the long-standing rule of thumb
+among creators is about 30 seconds, and from August 2026 YouTube counts
+[a view from the first frame](https://www.tubefilter.com/2026/08/18/youtubes-now-counting-public-views-from-the-first-frame-hoping-inflated-numbers-will-help-creators-negotiate-brand-deals/)
+(see also YouTube's own page [How engagement metrics are counted](https://support.google.com/youtube/answer/2991785)).
+HappyFin uses the same idea with settings you control:
+
+- *Counts as watched after* N seconds of **active** viewing (default 30; paused time does not count).
+- Optionally also *after P % of the runtime* (default off); whichever comes first. Clips shorter than the seconds setting
+  count at 90 % of their length.
+- Counted once per play, and the same person watching the same item again within 30 minutes is one watched (a play still
+  counts), so rewinding or restarting does not inflate the number.
 
 **How it counts.** Every 30 seconds the plugin looks at the sessions (and at every playback start). Watching time only
 counts while something really plays: a paused stream does not add time, and after a stall or a clock jump at most 90 seconds
-are credited. It is read-only: it never changes sessions or users.
+are credited. It is read-only: it never changes sessions or users. History from before this version has no watched numbers.
 
-**Privacy.** Only totals per day are kept (plays and watching time per person and per title, plus the day's peaks), for 90
-days, in `HappyFin.statistics.json` in the plugin configuration folder of your server. Nothing leaves the server and nothing
-is committed to the repository. *Delete all statistics* wipes the file; *Collect statistics* switches counting off.
+**Privacy.** Only totals per day are kept (plays, watched and watching time per person and per title, plus the day's peaks
+and the time of day they happened), for 90 days, in `HappyFin.statistics.json` in the plugin configuration folder of your
+server. Nothing leaves the server and nothing is committed to the repository. *Delete all statistics* wipes the file;
+*Collect statistics* switches counting off.
 
 ## Feature 5: Accounts (account sharing and inactive accounts)
 

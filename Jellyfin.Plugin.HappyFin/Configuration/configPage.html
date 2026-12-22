@@ -83,7 +83,37 @@
     #HappyFinConfigPage .hf-savebar { position: sticky; bottom: 1em; display: flex; justify-content: flex-end; margin-top: 1.2em; z-index: 5; pointer-events: none; }
     #HappyFinConfigPage .hf-savebar button { pointer-events: auto; min-width: 12em; border-radius: 999px; padding: .9em 2em;
         background: var(--hf-accent); color: #fff; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+    #HappyFinConfigPage.hf-wide #HappyFinConfigForm, #HappyFinConfigPage.hf-wide .content-primary { max-width: none; }
+    #HappyFinConfigPage .hf-gb-bar { display: flex; flex-wrap: wrap; gap: .8em; align-items: center; margin: 0 0 1em; }
+    #HappyFinConfigPage .hf-gb-bar select { width: auto; }
+    #HappyFinConfigPage .hf-gb { display: grid; grid-template-columns: 15.5em minmax(0, 1fr); gap: 1.2em; padding: 1em; margin: 0 0 1em;
+        border: 1px solid var(--hf-line); border-radius: 12px; background: rgba(128,128,128,.05); align-items: start; }
+    #HappyFinConfigPage .hf-gb.locked { border-style: dashed; }
+    #HappyFinConfigPage .hf-gb-side { display: flex; flex-direction: column; gap: .4em; }
+    #HappyFinConfigPage .hf-gb-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: .6em; align-items: flex-start; padding: .5em .6em;
+        border: 1px solid var(--hf-line); border-radius: 10px; }
+    #HappyFinConfigPage .hf-gb-opt:hover, #HappyFinConfigPage .hf-gb-opt:focus-visible { border-color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-gb-opt.on { background: rgba(128,128,128,.16); border-color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-gb-opt[aria-disabled=true] { cursor: default; opacity: .8; }
+    #HappyFinConfigPage .hf-gb-sw { flex: 0 0 auto; width: 1em; height: 1em; margin-top: .2em; border-radius: 3px; border: 2px solid; box-sizing: border-box; }
+    #HappyFinConfigPage .hf-gb-opt.on .hf-gb-sw { background: currentColor; }
+    #HappyFinConfigPage .hf-gb-opt b { display: block; font-weight: 600; }
+    #HappyFinConfigPage .hf-gb-opt small { display: block; opacity: .7; line-height: 1.25; }
+    #HappyFinConfigPage .hf-gb-side .hf-gb-note { opacity: .7; font-size: .85em; margin: .2em 0; }
+    #HappyFinConfigPage .hf-gb-btns { display: flex; gap: .5em; flex-wrap: wrap; margin-top: .4em; }
+    #HappyFinConfigPage .hf-gb-btns button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: .3em;
+        padding: .45em .9em; border-radius: 999px; border: 1px solid var(--hf-line); font-weight: 600; }
+    #HappyFinConfigPage .hf-gb-btns button:hover, #HappyFinConfigPage .hf-gb-btns button:focus-visible { border-color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-gb-btns button[disabled] { opacity: .4; cursor: default; }
+    #HappyFinConfigPage .hf-gb-btns .material-icons { font-size: 1.2em; }
+    #HappyFinConfigPage .hf-gb-plot { position: relative; min-width: 0; }
+    #HappyFinConfigPage .hf-gb-plot svg { width: 100%; height: auto; display: block; overflow: visible; }
+    #HappyFinConfigPage .hf-gb-empty { opacity: .7; padding: 4em 1em; text-align: center; }
+    #HappyFinConfigPage .hf-gb-tip { position: absolute; z-index: 3; pointer-events: none; padding: .5em .7em; border-radius: 8px; font-size: .85em;
+        background: rgba(16,16,16,.95); color: #fff; border: 1px solid rgba(255,255,255,.25); white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+    #HappyFinConfigPage .hf-gb-tip i { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .4em; }
     @media (max-width: 860px) {
+        #HappyFinConfigPage .hf-gb { grid-template-columns: minmax(0, 1fr); }
         #HappyFinConfigPage .hf-layout { flex-direction: column; gap: 1em; }
         #HappyFinConfigPage .hf-nav { position: static; flex: none; width: 100%; flex-direction: row; overflow-x: auto; }
         #HappyFinConfigPage .hf-nav button { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
@@ -447,11 +477,18 @@
                     </div>
 
                     <div class="hf-group">
-                        <h4 data-i18n="st.grp.days"></h4>
-                        <div class="hf-chart-title" data-i18n="st.chart.plays"></div>
-                        <div id="StChartPlays" class="hf-chart"></div>
-                        <div class="hf-chart-title" style="margin-top:1.2em" data-i18n="st.chart.hours"></div>
-                        <div id="StChartHours" class="hf-chart"></div>
+                        <h4 data-i18n="st.grp.graph"></h4>
+                        <div class="fieldDescription" data-i18n="st.graph.help"></div>
+                        <div class="hf-gb-bar" style="margin-top:.8em">
+                            <label for="GbRange" data-i18n="st.range"></label>
+                            <select id="GbRange" style="padding:.45em">
+                                <option value="7" data-i18n="st.range.7"></option>
+                                <option value="14" data-i18n="st.range.14"></option>
+                                <option value="30" data-i18n="st.range.30"></option>
+                                <option value="90" data-i18n="st.range.90"></option>
+                            </select>
+                        </div>
+                        <div id="GbCharts"></div>
                     </div>
 
                     <div class="hf-group">
@@ -471,6 +508,16 @@
                                 <span data-i18n="st.enabled"></span>
                             </label>
                             <div class="fieldDescription checkboxFieldDescription" data-i18n="st.enabled.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="StatisticsWatchedSeconds" data-i18n="st.wsec"></label>
+                            <input id="StatisticsWatchedSeconds" type="number" is="emby-input" min="1" max="36000" />
+                            <div class="fieldDescription" data-i18n="st.wsec.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="StatisticsWatchedPercent" data-i18n="st.wpct"></label>
+                            <input id="StatisticsWatchedPercent" type="number" is="emby-input" min="0" max="100" />
+                            <div class="fieldDescription" data-i18n="st.wpct.help"></div>
                         </div>
                         <div class="hf-callout" data-i18n="st.privacy"></div>
                         <div class="hf-actions">
@@ -683,10 +730,10 @@
                     'st.since': 'Counting since {date}.',
                     'st.chart.plays': 'Plays per day',
                     'st.chart.hours': 'Watching time per day (hours)',
-                    'st.month': '<strong>{plays}</strong> plays, <strong>{hours} h</strong> watched by <strong>{viewers}</strong> different people. Busiest moment: {peak} streams at once, {online} people online.',
+                    'st.month': '<strong>{plays}</strong> plays, of which <strong>{watched}</strong> really watched, <strong>{hours} h</strong> of viewing by <strong>{viewers}</strong> different people. Busiest moment: {peak} streams at once, {online} people online.',
                     'st.allpeak': ' Busiest ever: {n} streams at once on {date}.',
                     'st.top.users': 'Most active viewers',
-                    'st.top.titles': 'Most played',
+                    'st.top.titles': 'Most watched',
                     'st.none': 'Nothing yet.',
                     'st.plays': 'plays',
                     'st.enabled': 'Collect statistics',
@@ -696,6 +743,38 @@
                     'st.reset.confirm': 'Delete all collected statistics? This cannot be undone.',
                     'st.reset.done': 'All statistics were deleted.',
                     'st.off': 'Off',
+                    'st.grp.graph': 'Graphs',
+                    'st.graph.help': 'Build your own graph: pick on the left what you want to see, everything you add is drawn together. <strong>Lock</strong> a graph to keep it; a new graph appears below with the values that are still free. Hover (or tap) the graph for the numbers of a day.',
+                    'st.range': 'Period',
+                    'st.range.7': 'Last 7 days',
+                    'st.range.14': 'Last 14 days',
+                    'st.range.30': 'Last 30 days',
+                    'st.range.90': 'Last 90 days',
+                    'st.s.plays': 'Plays',
+                    'st.s.plays.d': 'Started (clicked play)',
+                    'st.s.watched': 'Watched',
+                    'st.s.watched.d': 'Really watched: at least {n} s of viewing',
+                    'st.s.hours': 'Watching time (hours)',
+                    'st.s.hours.d': 'Active viewing, paused time excluded',
+                    'st.s.viewers': 'Different people',
+                    'st.s.viewers.d': 'Accounts that watched that day',
+                    'st.s.peakStreams': 'Streams at once (peak)',
+                    'st.s.peakStreams.d': 'Most simultaneous streams',
+                    'st.s.peakOnline': 'People online at once (peak)',
+                    'st.s.peakOnline.d': 'Most people online together',
+                    'st.g.pick': 'Pick one or more values on the left.',
+                    'st.g.used': 'Used in a locked graph',
+                    'st.g.lock': 'Lock',
+                    'st.g.unlock': 'Unlock',
+                    'st.g.remove': 'Remove',
+                    'st.g.free': 'All values are used. Remove or unlock a graph to free them.',
+                    'st.g.peakat': 'peak at {time}',
+                    'st.g.axis.h': 'hours',
+                    'st.wsec': 'Counts as watched after (seconds)',
+                    'st.wsec.help': 'Like YouTube, a <strong>play</strong> is every start and a <strong>watched</strong> play only counts after real viewing. Default 30 seconds of active viewing (paused time does not count). Shorter clips count at 90% of their length.',
+                    'st.wpct': 'Or after this percentage of the runtime (0 = off)',
+                    'st.wpct.help': 'Whichever comes first. For example 10 for a movie of 100 minutes: watched after 10 minutes, even if the seconds above are higher. The same person watching the same item again within 30 minutes counts as one.',
+                    'st.watched.word': 'watched',
                     'ov.live.title': 'Right now',
                     'ov.live.intro': 'Everything that needs your attention and what is happening on the server, refreshed every few seconds.',
                     'ov.live.outside': 'Streams from outside',
@@ -906,10 +985,10 @@
                     'st.since': 'Geteld sinds {date}.',
                     'st.chart.plays': 'Afspeelacties per dag',
                     'st.chart.hours': 'Kijktijd per dag (uren)',
-                    'st.month': '<strong>{plays}</strong> keer afgespeeld, <strong>{hours} uur</strong> gekeken door <strong>{viewers}</strong> verschillende mensen. Drukste moment: {peak} streams tegelijk, {online} mensen online.',
+                    'st.month': '<strong>{plays}</strong> keer afgespeeld, waarvan <strong>{watched}</strong> echt gekeken, <strong>{hours} uur</strong> kijktijd door <strong>{viewers}</strong> verschillende mensen. Drukste moment: {peak} streams tegelijk, {online} mensen online.',
                     'st.allpeak': ' Drukste ooit: {n} streams tegelijk op {date}.',
                     'st.top.users': 'Meest actieve kijkers',
-                    'st.top.titles': 'Meest gekeken',
+                    'st.top.titles': 'Meest bekeken',
                     'st.none': 'Nog niets.',
                     'st.plays': 'keer',
                     'st.enabled': 'Statistieken verzamelen',
@@ -919,6 +998,38 @@
                     'st.reset.confirm': 'Alle verzamelde statistieken verwijderen? Dit kan niet ongedaan worden gemaakt.',
                     'st.reset.done': 'Alle statistieken zijn verwijderd.',
                     'st.off': 'Uit',
+                    'st.grp.graph': 'Grafieken',
+                    'st.graph.help': 'Bouw je eigen grafiek: kies links wat je wilt zien, alles wat je erbij doet wordt samen getekend. <strong>Vergrendel</strong> een grafiek om hem te bewaren; onder de grafiek komt een nieuwe met de waarden die nog vrij zijn. Beweeg over (of tik op) de grafiek voor de cijfers van een dag.',
+                    'st.range': 'Periode',
+                    'st.range.7': 'Laatste 7 dagen',
+                    'st.range.14': 'Laatste 14 dagen',
+                    'st.range.30': 'Laatste 30 dagen',
+                    'st.range.90': 'Laatste 90 dagen',
+                    'st.s.plays': 'Afgespeeld',
+                    'st.s.plays.d': 'Gestart (op play geklikt)',
+                    'st.s.watched': 'Gekeken',
+                    'st.s.watched.d': 'Echt bekeken: minstens {n} s kijken',
+                    'st.s.hours': 'Kijktijd (uren)',
+                    'st.s.hours.d': 'Actief kijken, pauzes tellen niet',
+                    'st.s.viewers': 'Verschillende mensen',
+                    'st.s.viewers.d': 'Accounts die die dag keken',
+                    'st.s.peakStreams': 'Streams tegelijk (piek)',
+                    'st.s.peakStreams.d': 'Meeste gelijktijdige streams',
+                    'st.s.peakOnline': 'Mensen tegelijk online (piek)',
+                    'st.s.peakOnline.d': 'Meeste mensen tegelijk online',
+                    'st.g.pick': 'Kies links een of meer waarden.',
+                    'st.g.used': 'Gebruikt in een vergrendelde grafiek',
+                    'st.g.lock': 'Vergrendelen',
+                    'st.g.unlock': 'Ontgrendelen',
+                    'st.g.remove': 'Verwijderen',
+                    'st.g.free': 'Alle waarden zijn in gebruik. Verwijder of ontgrendel een grafiek om ze vrij te maken.',
+                    'st.g.peakat': 'piek om {time}',
+                    'st.g.axis.h': 'uren',
+                    'st.wsec': 'Telt als gekeken na (seconden)',
+                    'st.wsec.help': 'Net als bij YouTube is een <strong>play</strong> elke start en telt <strong>gekeken</strong> pas na echt kijken. Standaard 30 seconden actief kijken (pauze telt niet). Kortere filmpjes tellen bij 90% van hun lengte.',
+                    'st.wpct': 'Of na dit percentage van de speelduur (0 = uit)',
+                    'st.wpct.help': 'Wat het eerst komt. Bijvoorbeeld 10 bij een film van 100 minuten: gekeken na 10 minuten, ook als de seconden hierboven hoger staan. Dezelfde persoon die hetzelfde item binnen 30 minuten opnieuw kijkt, telt als een.',
+                    'st.watched.word': 'gekeken',
                     'ov.live.title': 'Nu',
                     'ov.live.intro': 'Alles wat je aandacht nodig heeft en wat er nu op de server gebeurt, ververst elke paar seconden.',
                     'ov.live.outside': 'Streams van buiten',
@@ -1093,6 +1204,8 @@
                 $('StreamLimitShowWatchers').checked = config.StreamLimitShowWatchers !== false;
                 $('AnnouncementsEnabled').checked = config.AnnouncementsEnabled !== false;
                 $('StatisticsEnabled').checked = config.StatisticsEnabled !== false;
+                $('StatisticsWatchedSeconds').value = config.StatisticsWatchedSeconds || 30;
+                $('StatisticsWatchedPercent').value = config.StatisticsWatchedPercent || 0;
                 $('AccountSharingEnabled').checked = config.AccountSharingEnabled !== false;
                 $('AccountSharingIpThreshold').value = config.AccountSharingIpThreshold || 4;
                 $('AccountSharingIgnoreUsers').value = config.AccountSharingIgnoreUsers || '';
@@ -1120,6 +1233,12 @@
                 config.StreamLimitShowWatchers = $('StreamLimitShowWatchers').checked;
                 config.AnnouncementsEnabled = $('AnnouncementsEnabled').checked;
                 config.StatisticsEnabled = $('StatisticsEnabled').checked;
+                var wsec = parseInt($('StatisticsWatchedSeconds').value, 10);
+                var wpct = parseInt($('StatisticsWatchedPercent').value, 10);
+                config.StatisticsWatchedSeconds = (isNaN(wsec) || wsec < 1) ? 30 : Math.min(wsec, 36000);
+                config.StatisticsWatchedPercent = (isNaN(wpct) || wpct < 0) ? 0 : Math.min(wpct, 100);
+                $('StatisticsWatchedSeconds').value = config.StatisticsWatchedSeconds;
+                $('StatisticsWatchedPercent').value = config.StatisticsWatchedPercent;
                 var thr = parseInt($('AccountSharingIpThreshold').value, 10);
                 var days = parseInt($('InactiveAccountDays').value, 10);
                 config.AccountSharingEnabled = $('AccountSharingEnabled').checked;
@@ -1401,22 +1520,185 @@
             function fmtDate(iso) { var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] : iso; }
             function fmtMin(m) { var h = Math.floor(m / 60); return h > 0 ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
 
-            // A small bar chart made of divs. Everything is set with textContent / style: no HTML from data.
-            function drawChart(box, rows, valueOf, label) {
+            // ---------- Graph builder (adaptive) ----------
+            // Pick values on the left, they are drawn together on the right. A graph can be locked; below it a new graph appears
+            // with the values that are still free. All numbers are drawn into SVG via attributes/textContent only.
+            var GB_SERIES = [
+                { key: 'plays', unit: 'n', color: '#06b6d4', shape: 'circle', get: function (x) { return x.plays; } },
+                { key: 'watched', unit: 'n', color: '#22c55e', shape: 'square', get: function (x) { return x.watched; } },
+                { key: 'hours', unit: 'h', color: '#f59e0b', shape: 'diamond', get: function (x) { return Math.round(x.watchMinutes / 6) / 10; } },
+                { key: 'viewers', unit: 'n', color: '#a78bfa', shape: 'triangle', get: function (x) { return x.viewers; } },
+                { key: 'peakStreams', unit: 'n', color: '#f43f5e', shape: 'circle', get: function (x) { return x.peakStreams; }, at: function (x) { return x.peakStreamsAt; } },
+                { key: 'peakOnline', unit: 'n', color: '#60a5fa', shape: 'square', get: function (x) { return x.peakOnline; }, at: function (x) { return x.peakOnlineAt; } }
+            ];
+            var GB_NS = 'http://www.w3.org/2000/svg';
+            var gb = { charts: [{ locked: false, series: ['plays', 'watched'] }], range: 14, days: [], watchedSeconds: 30 };
+            try {
+                var saved = JSON.parse(window.localStorage.getItem('happyfin.graphs') || 'null');
+                if (saved && saved.charts && saved.charts.length) { gb.charts = saved.charts; gb.range = saved.range || 14; }
+            } catch (e) { }
+            function gbSave() { try { window.localStorage.setItem('happyfin.graphs', JSON.stringify({ charts: gb.charts, range: gb.range })); } catch (e) { } }
+            function gbDef(key) { for (var i = 0; i < GB_SERIES.length; i++) { if (GB_SERIES[i].key === key) { return GB_SERIES[i]; } } return null; }
+            function gbUsedElsewhere(idx) {
+                var used = {};
+                gb.charts.forEach(function (c, i) { if (i !== idx) { c.series.forEach(function (k) { used[k] = true; }); } });
+                return used;
+            }
+            // Keeps the list sane: known keys only, no value in two graphs, one empty open graph at the end when values are free.
+            function gbNormalise() {
+                var seen = {};
+                gb.charts.forEach(function (c) {
+                    c.series = c.series.filter(function (k) { if (!gbDef(k) || seen[k]) { return false; } seen[k] = true; return true; });
+                });
+                gb.charts = gb.charts.filter(function (c, i) { return c.locked || c.series.length || i === 0; });
+                var freeLeft = GB_SERIES.some(function (d) { return !seen[d.key]; });
+                var last = gb.charts[gb.charts.length - 1];
+                if (last.locked && freeLeft) { gb.charts.push({ locked: false, series: [] }); }
+            }
+            function gbNum(v) { return (Math.round(v * 10) / 10).toString(); }
+            function gbNice(max) {
+                if (max <= 0) { return 1; }
+                var e = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), f = max / e;
+                return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
+            }
+            function sv(tag, attrs, text) {
+                var el = document.createElementNS(GB_NS, tag);
+                for (var k in attrs) { if (attrs.hasOwnProperty(k)) { el.setAttribute(k, attrs[k]); } }
+                if (text !== undefined) { el.textContent = text; }
+                return el;
+            }
+            function gbMarker(shape, x, y, color, r) {
+                if (shape === 'square') { return sv('rect', { x: x - r, y: y - r, width: r * 2, height: r * 2, fill: color }); }
+                if (shape === 'diamond') { return sv('polygon', { points: [x, y - r - 1, x + r + 1, y, x, y + r + 1, x - r - 1, y].join(','), fill: color }); }
+                if (shape === 'triangle') { return sv('polygon', { points: [x, y - r - 1, x + r + 1, y + r, x - r - 1, y + r].join(','), fill: color }); }
+                return sv('circle', { cx: x, cy: y, r: r, fill: color });
+            }
+            function gbDrawPlot(box, keys) {
                 box.textContent = '';
-                var max = 1;
-                rows.forEach(function (x) { max = Math.max(max, valueOf(x)); });
-                rows.forEach(function (x) {
-                    var v = valueOf(x);
-                    var col = document.createElement('div'); col.className = 'hf-col';
-                    col.title = fmtDate(x.date) + ': ' + label(v) + ' \u00b7 ' + x.viewers + ' ' + t('st.viewers') + ' \u00b7 ' + x.peakStreams + ' ' + t('st.peak.unit');
-                    var val = document.createElement('div'); val.className = 'v'; val.textContent = v > 0 ? label(v) : '';
-                    var bar = document.createElement('div'); bar.className = 'bar' + (v > 0 ? '' : ' zero'); bar.style.height = (v > 0 ? Math.max(0.15, v / max * 6) : 0.15) + 'em';
-                    var day = document.createElement('div'); day.className = 'd'; day.textContent = fmtDate(x.date);
-                    col.appendChild(val); col.appendChild(bar); col.appendChild(day);
-                    box.appendChild(col);
+                if (!keys.length) { var e = document.createElement('div'); e.className = 'hf-gb-empty'; e.textContent = t('st.g.pick'); box.appendChild(e); return; }
+                var defs = keys.map(gbDef), days = gb.days, n = days.length;
+                var W = 820, H = 400, L = 46, R = 46, T = 14, B = 34, pw = W - L - R, ph = H - T - B;
+                var hasN = defs.some(function (d) { return d.unit === 'n'; }), hasH = defs.some(function (d) { return d.unit === 'h'; });
+                var max = { n: 0, h: 0 };
+                defs.forEach(function (d) { days.forEach(function (x) { max[d.unit] = Math.max(max[d.unit], d.get(x)); }); });
+                var top = { n: gbNice(max.n), h: gbNice(max.h) };
+                var bars = defs.length === 1;
+                var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'font-size': '11' });
+                var xAt = function (i) { return L + (n === 1 ? pw / 2 : (bars ? pw / n * (i + .5) : pw * i / (n - 1))); };
+                var yAt = function (v, unit) { return T + ph - ph * v / top[unit]; };
+                for (var g = 0; g <= 4; g++) {
+                    var gy = T + ph * g / 4;
+                    svg.appendChild(sv('line', { x1: L, x2: W - R, y1: gy, y2: gy, stroke: 'currentColor', 'stroke-opacity': g === 4 ? .45 : .15 }));
+                    var lu = hasN ? 'n' : 'h';
+                    svg.appendChild(sv('text', { x: L - 6, y: gy + 4, 'text-anchor': 'end', fill: 'currentColor', 'fill-opacity': .7 }, gbNum(top[lu] * (4 - g) / 4)));
+                    if (hasN && hasH) { svg.appendChild(sv('text', { x: W - R + 6, y: gy + 4, fill: '#f59e0b' }, gbNum(top.h * (4 - g) / 4))); }
+                }
+                if (hasN && hasH) { svg.appendChild(sv('text', { x: W - R + 6, y: T - 3, fill: '#f59e0b', 'font-weight': 700 }, t('st.g.axis.h'))); }
+                var step = Math.max(1, Math.ceil(n / 10));
+                days.forEach(function (x, i) {
+                    if (i % step === 0 || i === n - 1) { svg.appendChild(sv('text', { x: xAt(i), y: H - 12, 'text-anchor': 'middle', fill: 'currentColor', 'fill-opacity': .65 }, fmtDate(x.date))); }
+                });
+                defs.forEach(function (d, di) {
+                    var unit = d.unit;
+                    if (bars) {
+                        var bw = Math.max(2, pw / n * .7);
+                        days.forEach(function (x, i) {
+                            var v = d.get(x), h = ph * v / top[unit];
+                            svg.appendChild(sv('rect', { x: xAt(i) - bw / 2, y: T + ph - Math.max(h, v > 0 ? 2 : 0), width: bw, height: Math.max(h, v > 0 ? 2 : 0), rx: 3, fill: d.color }));
+                        });
+                    } else {
+                        var pts = days.map(function (x, i) { return xAt(i) + ',' + yAt(d.get(x), unit); }).join(' ');
+                        svg.appendChild(sv('polyline', { points: pts, fill: 'none', stroke: d.color, 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+                        if (n <= 31) { days.forEach(function (x, i) { svg.appendChild(gbMarker(d.shape, xAt(i), yAt(d.get(x), unit), d.color, 3.6)); }); }
+                    }
+                });
+                var cross = sv('line', { y1: T, y2: T + ph, stroke: 'currentColor', 'stroke-opacity': .5, visibility: 'hidden' });
+                svg.appendChild(cross);
+                var tip = document.createElement('div'); tip.className = 'hf-gb-tip'; tip.hidden = true;
+                var show = function (clientX) {
+                    var rect = svg.getBoundingClientRect();
+                    var px = (clientX - rect.left) / rect.width * W;
+                    var i = bars ? Math.floor((px - L) / (pw / n)) : Math.round((px - L) / (n === 1 ? pw : pw / (n - 1)));
+                    if (i < 0 || i >= n) { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; return; }
+                    var x = days[i], cx = xAt(i);
+                    cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+                    tip.textContent = '';
+                    var head = document.createElement('div'); head.style.fontWeight = '700'; head.textContent = x.date; tip.appendChild(head);
+                    defs.forEach(function (d) {
+                        var line = document.createElement('div'), sw = document.createElement('i'); sw.style.background = d.color;
+                        var extra = d.at && d.at(x) ? ' (' + t('st.g.peakat').replace('{time}', d.at(x)) + ')' : '';
+                        line.appendChild(sw); line.appendChild(document.createTextNode(t('st.s.' + d.key) + ': ' + gbNum(d.get(x)) + extra)); tip.appendChild(line);
+                    });
+                    tip.hidden = false;
+                    var left = cx / W * rect.width;
+                    tip.style.left = Math.min(Math.max(left + 12, 0), Math.max(0, rect.width - tip.offsetWidth)) + 'px';
+                    tip.style.top = '8px';
+                };
+                var over = sv('rect', { x: L, y: T, width: pw, height: ph, fill: 'transparent' });
+                over.addEventListener('mousemove', function (e) { show(e.clientX); });
+                over.addEventListener('click', function (e) { show(e.clientX); });
+                over.addEventListener('mouseleave', function () { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; });
+                svg.appendChild(over);
+                box.appendChild(svg); box.appendChild(tip);
+            }
+            function gbButton(icon, label, handler, disabled) {
+                var b = document.createElement('button'); b.type = 'button';
+                var i = document.createElement('span'); i.className = 'material-icons'; i.setAttribute('aria-hidden', 'true'); i.textContent = icon;
+                b.appendChild(i); b.appendChild(document.createTextNode(label));
+                if (disabled) { b.disabled = true; } else { b.addEventListener('click', handler); }
+                return b;
+            }
+            function gbRender() {
+                gbNormalise();
+                var host = $('GbCharts'); host.textContent = '';
+                gb.charts.forEach(function (chart, idx) {
+                    var used = gbUsedElsewhere(idx);
+                    var wrap = document.createElement('div'); wrap.className = 'hf-gb' + (chart.locked ? ' locked' : '');
+                    var side = document.createElement('div'); side.className = 'hf-gb-side';
+                    GB_SERIES.forEach(function (d) {
+                        var on = chart.series.indexOf(d.key) >= 0, taken = !!used[d.key];
+                        if (taken && !on) { return; }   // used in another graph: not offered here
+                        var opt = document.createElement('button'); opt.type = 'button'; opt.className = 'hf-gb-opt' + (on ? ' on' : '');
+                        opt.setAttribute('aria-pressed', on ? 'true' : 'false');
+                        if (chart.locked) { opt.setAttribute('aria-disabled', 'true'); }
+                        var sw = document.createElement('span'); sw.className = 'hf-gb-sw'; sw.style.color = d.color;
+                        var txt = document.createElement('span');
+                        var b = document.createElement('b'); b.textContent = t('st.s.' + d.key);
+                        var sm = document.createElement('small'); sm.textContent = t('st.s.' + d.key + '.d').replace('{n}', gb.watchedSeconds);
+                        txt.appendChild(b); txt.appendChild(sm); opt.appendChild(sw); opt.appendChild(txt);
+                        if (!chart.locked) {
+                            opt.addEventListener('click', function () {
+                                var i = chart.series.indexOf(d.key);
+                                if (i >= 0) { chart.series.splice(i, 1); } else { chart.series.push(d.key); }
+                                gbSave(); gbRender();
+                            });
+                        }
+                        side.appendChild(opt);
+                    });
+                    var btns = document.createElement('div'); btns.className = 'hf-gb-btns';
+                    if (chart.locked) {
+                        btns.appendChild(gbButton('lock_open', t('st.g.unlock'), function () { chart.locked = false; gbSave(); gbRender(); }));
+                    } else {
+                        btns.appendChild(gbButton('lock', t('st.g.lock'), function () { chart.locked = true; gbSave(); gbRender(); }, chart.series.length === 0));
+                    }
+                    if (gb.charts.length > 1 || chart.series.length) {
+                        btns.appendChild(gbButton('delete', t('st.g.remove'), function () {
+                            gb.charts.splice(idx, 1);
+                            if (!gb.charts.length) { gb.charts.push({ locked: false, series: [] }); }
+                            gbSave(); gbRender();
+                        }));
+                    }
+                    side.appendChild(btns);
+                    if (!chart.locked && !side.querySelector('.hf-gb-opt')) {
+                        var note = document.createElement('div'); note.className = 'hf-gb-note'; note.textContent = t('st.g.free'); side.insertBefore(note, btns);
+                    }
+                    var plot = document.createElement('div'); plot.className = 'hf-gb-plot';
+                    wrap.appendChild(side); wrap.appendChild(plot); host.appendChild(wrap);
+                    gbDrawPlot(plot, GB_SERIES.filter(function (d) { return chart.series.indexOf(d.key) >= 0; }).map(function (d) { return d.key; }));
                 });
             }
+            $('GbRange').value = String(gb.range);
+            $('GbRange').addEventListener('change', function () { gb.range = parseInt($('GbRange').value, 10) || 14; gbSave(); refreshStats(); });
 
             function drawRank(box, rows, detail) {
                 box.textContent = '';
@@ -1430,7 +1712,7 @@
             }
 
             function setMonth(d) {
-                var html = t('st.month').replace('{plays}', d.last30.plays).replace('{hours}', d.last30.watchHours)
+                var html = t('st.month').replace('{plays}', d.last30.plays).replace('{watched}', d.last30.watched).replace('{hours}', d.last30.watchHours)
                     .replace('{viewers}', d.last30.viewers).replace('{peak}', d.last30.peakStreams).replace('{online}', d.last30.peakOnline);
                 if (d.allTimePeakStreams > 0) {
                     html += t('st.allpeak').replace('{n}', d.allTimePeakStreams).replace('{date}', fmtDate(d.allTimePeakDate || ''));
@@ -1441,7 +1723,7 @@
 
             function refreshStats() {
                 if (page.querySelector('[data-panel=stats]').hidden && page.querySelector('[data-panel=overview]').hidden) { return; }
-                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Statistics')).then(function (d) {
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Statistics', { days: gb.range })).then(function (d) {
                     var pill = [$('StatsPill'), $('OvStats')];
                     pill.forEach(function (el) {
                         el.className = 'hf-pill' + (d.enabled ? ' on' : '');
@@ -1452,11 +1734,12 @@
                     $('StWatching').textContent = d.watching;
                     $('StPeak').textContent = d.last30.peakStreams;
                     $('StSince').textContent = d.since ? t('st.since').replace('{date}', d.since) : '';
-                    drawChart($('StChartPlays'), d.days, function (x) { return x.plays; }, function (v) { return String(v); });
-                    drawChart($('StChartHours'), d.days, function (x) { return Math.round(x.watchMinutes / 6) / 10; }, function (v) { return String(v); });
+                    var sig = JSON.stringify([d.days, d.watchedSeconds, lang]);
+                    gb.days = d.days; gb.watchedSeconds = d.watchedSeconds;
+                    if (sig !== gb.sig) { gb.sig = sig; gbRender(); }   // not on every poll: that would wipe the hover tooltip
                     setMonth(d);
-                    drawRank($('StTopUsers'), d.topUsers, function (r) { return r.plays + ' ' + t('st.plays') + ' \u00b7 ' + fmtMin(r.minutes); });
-                    drawRank($('StTopTitles'), d.topTitles, function (r) { return r.plays + ' ' + t('st.plays'); });
+                    drawRank($('StTopUsers'), d.topUsers, function (r) { return r.plays + ' ' + t('st.plays') + ' \u00b7 ' + r.watched + ' ' + t('st.watched.word') + ' \u00b7 ' + fmtMin(r.minutes); });
+                    drawRank($('StTopTitles'), d.topTitles, function (r) { return r.watched + ' ' + t('st.watched.word') + ' \u00b7 ' + r.plays + ' ' + t('st.plays'); });
                 }, function () { });
             }
             $('StReset').addEventListener('click', function () {
@@ -1619,6 +1902,7 @@
                 });
                 if (name === 'streamlimit') { setTimeout(refreshLive, 50); }
                 if (name === 'announce') { refreshAnn(); }
+                page.classList.toggle('hf-wide', name === 'stats');
                 if (name === 'stats') { refreshStats(); }
                 if (name === 'accounts' || name === 'overview') { refreshAccounts(); }
                 if (name === 'accounts') { refreshPasswords(); }

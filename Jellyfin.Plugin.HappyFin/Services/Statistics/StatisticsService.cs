@@ -20,7 +20,9 @@ public sealed record StatisticsDto(
     [property: JsonPropertyName("topTitles")] IReadOnlyList<StatsTopRow> TopTitles,
     [property: JsonPropertyName("allTimePeakStreams")] int AllTimePeakStreams,
     [property: JsonPropertyName("allTimePeakDate")] string? AllTimePeakDate,
-    [property: JsonPropertyName("since")] string? Since);
+    [property: JsonPropertyName("since")] string? Since,
+    [property: JsonPropertyName("watchedSeconds")] int WatchedSeconds,
+    [property: JsonPropertyName("watchedPercent")] int WatchedPercent);
 
 /// <summary>
 /// Feature 4: user count and statistics. Counts in the background (every <see cref="Interval"/>) and at every playback
@@ -36,6 +38,9 @@ public sealed class StatisticsService : BackgroundService
     /// <summary>Someone counts as online when they did something in the last minutes, or are playing.</summary>
     public static readonly TimeSpan OnlineWindow = TimeSpan.FromMinutes(10);
 
+    /// <summary>The same person watching the same item again within this time is one "watched" (YouTube also ignores quick repeat views).</summary>
+    public static readonly TimeSpan RepeatWindow = TimeSpan.FromMinutes(30);
+
     private const int MaxSecondsPerTick = 90;   // after a stall or a clock jump we never credit more than this
 
     private readonly ISessionManager _sessionManager;
@@ -44,6 +49,8 @@ public sealed class StatisticsService : BackgroundService
     private readonly Func<PluginConfiguration?> _getConfig;
     private readonly Func<int> _userCount;
     private readonly Func<DateTimeOffset> _now;
+    private readonly Dictionary<string, ActivePlay> _active = new(StringComparer.Ordinal);
+    private readonly Dictionary<(Guid User, Guid Item), DateTimeOffset> _recentWatched = new();
     private DateTimeOffset? _lastTick;
     private DateTimeOffset _lastPrune = DateTimeOffset.MinValue;
 
@@ -145,11 +152,12 @@ public sealed class StatisticsService : BackgroundService
         }
 
         var now = _now();
-        var elapsed = _lastTick is { } last ? (int)Math.Clamp((now - last).TotalSeconds, 0, MaxSecondsPerTick) : 0;
         _lastTick = now;
 
+        var config = _getConfig();
         var streams = 0;
         var online = new HashSet<Guid>();
+        var stillPlaying = new HashSet<string>(StringComparer.Ordinal);
         foreach (var session in _sessionManager.Sessions.ToList())
         {
             if (session.UserId == Guid.Empty)
@@ -162,15 +170,31 @@ public sealed class StatisticsService : BackgroundService
             {
                 streams++;
                 online.Add(session.UserId);
-                if (!session.PlayState.IsPaused)
+                stillPlaying.Add(session.Id);
+                var play = ActiveFor(session, now, countStart: false);
+                var credit = (int)Math.Clamp((now - play.Last).TotalSeconds, 0, MaxSecondsPerTick);
+                play.Last = now;
+                if (!session.PlayState.IsPaused && credit > 0)
                 {
-                    _store.AddWatchTime(now, session.UserId, session.UserName ?? string.Empty, elapsed);
+                    _store.AddWatchTime(now, session.UserId, session.UserName ?? string.Empty, credit);
+                    play.Seconds += credit;
+                    CheckWatched(play, now, config);
                 }
             }
             else if (now.UtcDateTime - session.LastActivityDate <= OnlineWindow)
             {
                 online.Add(session.UserId);
             }
+        }
+
+        foreach (var gone in _active.Keys.Where(k => !stillPlaying.Contains(k)).ToList())
+        {
+            _active.Remove(gone);
+        }
+
+        foreach (var old in _recentWatched.Where(kv => now - kv.Value > RepeatWindow).Select(kv => kv.Key).ToList())
+        {
+            _recentWatched.Remove(old);
         }
 
         _store.RecordSample(now, streams, online.Count);
@@ -195,6 +219,7 @@ public sealed class StatisticsService : BackgroundService
             var item = session.NowPlayingItem;
             var title = !string.IsNullOrWhiteSpace(item?.SeriesName) ? item!.SeriesName : (item?.Name ?? e.Item?.Name ?? string.Empty);
             var now = _now();
+            _active[session.Id] = new ActivePlay(session.UserId, session.UserName ?? string.Empty, item?.Id ?? e.Item?.Id ?? Guid.Empty, title!, item?.RunTimeTicks ?? e.Item?.RunTimeTicks, now);
             _store.RecordPlay(now, session.UserId, session.UserName ?? string.Empty, title!);
         }
         catch (Exception ex)
@@ -203,11 +228,65 @@ public sealed class StatisticsService : BackgroundService
         }
     }
 
+    /// <summary>The play of this session; started by the start event, or (plugin started mid-play / next episode) noticed by the tick.</summary>
+    private ActivePlay ActiveFor(SessionInfo session, DateTimeOffset now, bool countStart)
+    {
+        var item = session.NowPlayingItem;
+        var itemId = item?.Id ?? Guid.Empty;
+        if (_active.TryGetValue(session.Id, out var existing) && existing.UserId == session.UserId && (itemId == Guid.Empty || existing.ItemId == itemId))
+        {
+            return existing;
+        }
+
+        var title = !string.IsNullOrWhiteSpace(item?.SeriesName) ? item!.SeriesName : (item?.Name ?? string.Empty);
+        var play = new ActivePlay(session.UserId, session.UserName ?? string.Empty, itemId, title!, item?.RunTimeTicks, now);
+        _active[session.Id] = play;
+        return play;
+    }
+
+    /// <summary>
+    /// The YouTube idea: a start is a play; it only counts as "watched" after real viewing. Here: after
+    /// <c>StatisticsWatchedSeconds</c> seconds of active watching, or (if set) <c>StatisticsWatchedPercent</c> of the runtime,
+    /// whichever comes first. Counted once per play, and once per person and item per <see cref="RepeatWindow"/>.
+    /// </summary>
+    private void CheckWatched(ActivePlay play, DateTimeOffset now, PluginConfiguration? config)
+    {
+        if (play.Counted)
+        {
+            return;
+        }
+
+        var seconds = WatchedSeconds(config);
+        var percent = WatchedPercent(config);
+        var runtime = play.RunTimeTicks is > 0 ? play.RunTimeTicks.Value / (double)TimeSpan.TicksPerSecond : 0;
+        var neededSeconds = runtime > 0 ? Math.Min(seconds, runtime * 0.9) : seconds;   // short clips: 90% of their length
+        var reached = play.Seconds >= neededSeconds || (percent > 0 && runtime > 0 && play.Seconds >= runtime * percent / 100.0);
+        if (!reached)
+        {
+            return;
+        }
+
+        play.Counted = true;
+        var key = (play.UserId, play.ItemId);
+        if (play.ItemId != Guid.Empty && _recentWatched.TryGetValue(key, out var last) && now - last <= RepeatWindow)
+        {
+            _recentWatched[key] = now;
+            return;   // the same person watching the same thing again: still one
+        }
+
+        _recentWatched[key] = now;
+        _store.RecordWatched(now, play.UserId, play.UserName, play.Title);
+    }
+
+    private static int WatchedSeconds(PluginConfiguration? config) => Math.Clamp(config?.StatisticsWatchedSeconds ?? 30, 1, 36000);
+
+    private static int WatchedPercent(PluginConfiguration? config) => Math.Clamp(config?.StatisticsWatchedPercent ?? 0, 0, 100);
+
     /// <summary>The numbers for the settings page.</summary>
-    public StatisticsDto GetSnapshot()
+    public StatisticsDto GetSnapshot(int days = 14)
     {
         var now = _now();
-        var history = _store.GetHistory(now);
+        var history = _store.GetHistory(now, Math.Clamp(days, 7, StatisticsStore.RetentionDays));
         var streams = 0;
         var online = new HashSet<Guid>();
         foreach (var session in _sessionManager.Sessions.ToList())
@@ -239,7 +318,9 @@ public sealed class StatisticsService : BackgroundService
             history.TopTitles,
             history.AllTimePeakStreams,
             history.AllTimePeakDate,
-            history.Since);
+            history.Since,
+            WatchedSeconds(_getConfig()),
+            WatchedPercent(_getConfig()));
     }
 
     /// <summary>Deletes all history.</summary>
@@ -250,4 +331,23 @@ public sealed class StatisticsService : BackgroundService
     }
 
     private bool Enabled() => _getConfig() is { StatisticsEnabled: true };
+
+    private sealed class ActivePlay(Guid userId, string userName, Guid itemId, string title, long? runTimeTicks, DateTimeOffset started)
+    {
+        public Guid UserId { get; } = userId;
+
+        public string UserName { get; } = userName;
+
+        public Guid ItemId { get; } = itemId;
+
+        public string Title { get; } = title;
+
+        public long? RunTimeTicks { get; } = runTimeTicks;
+
+        public DateTimeOffset Last { get; set; } = started;
+
+        public double Seconds { get; set; }
+
+        public bool Counted { get; set; }
+    }
 }

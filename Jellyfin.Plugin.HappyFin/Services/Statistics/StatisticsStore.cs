@@ -12,6 +12,9 @@ public sealed class UserDay
 
     /// <summary>Seconds this person was actively watching (paused time does not count).</summary>
     public long Seconds { get; set; }
+
+    /// <summary>Number of plays that counted as really watched (see <see cref="StatisticsService"/>).</summary>
+    public int Watched { get; set; }
 }
 
 /// <summary>Everything we know about one day.</summary>
@@ -20,14 +23,23 @@ public sealed class DayStats
     /// <summary>Number of playback starts.</summary>
     public int Plays { get; set; }
 
+    /// <summary>Plays that counted as "watched": watched long enough (YouTube-style view versus start).</summary>
+    public int Watched { get; set; }
+
     /// <summary>Total seconds of active watching.</summary>
     public long WatchSeconds { get; set; }
 
     /// <summary>Highest number of simultaneous streams seen.</summary>
     public int PeakStreams { get; set; }
 
+    /// <summary>Local time (HH:mm) the peak of simultaneous streams was first reached.</summary>
+    public string? PeakStreamsAt { get; set; }
+
     /// <summary>Highest number of people online seen.</summary>
     public int PeakOnline { get; set; }
+
+    /// <summary>Local time (HH:mm) the peak of people online was first reached.</summary>
+    public string? PeakOnlineAt { get; set; }
 
     /// <summary>Distinct people (user ids) who watched.</summary>
     public HashSet<string> Viewers { get; set; } = new(StringComparer.Ordinal);
@@ -37,25 +49,34 @@ public sealed class DayStats
 
     /// <summary>Plays per title (a series counts as one title).</summary>
     public Dictionary<string, int> Titles { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Watched (see <see cref="Watched"/>) per title.</summary>
+    public Dictionary<string, int> TitlesWatched { get; set; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>JSON rows (names fixed lowercase because Jellyfin 12.4 would otherwise send PascalCase).</summary>
 public sealed record StatsDayRow(
     [property: JsonPropertyName("date")] string Date,
     [property: JsonPropertyName("plays")] int Plays,
+    [property: JsonPropertyName("watched")] int Watched,
     [property: JsonPropertyName("watchMinutes")] int WatchMinutes,
     [property: JsonPropertyName("viewers")] int Viewers,
-    [property: JsonPropertyName("peakStreams")] int PeakStreams);
+    [property: JsonPropertyName("peakStreams")] int PeakStreams,
+    [property: JsonPropertyName("peakStreamsAt")] string? PeakStreamsAt,
+    [property: JsonPropertyName("peakOnline")] int PeakOnline,
+    [property: JsonPropertyName("peakOnlineAt")] string? PeakOnlineAt);
 
 /// <summary>A ranking row.</summary>
 public sealed record StatsTopRow(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("plays")] int Plays,
+    [property: JsonPropertyName("watched")] int Watched,
     [property: JsonPropertyName("minutes")] int Minutes);
 
 /// <summary>Totals over the last 30 days.</summary>
 public sealed record StatsSummary(
     [property: JsonPropertyName("plays")] int Plays,
+    [property: JsonPropertyName("watched")] int Watched,
     [property: JsonPropertyName("watchHours")] double WatchHours,
     [property: JsonPropertyName("viewers")] int Viewers,
     [property: JsonPropertyName("peakStreams")] int PeakStreams,
@@ -137,6 +158,30 @@ public sealed class StatisticsStore
         }
     }
 
+    /// <summary>A play reached the "watched" threshold (counted once per play).</summary>
+    public void RecordWatched(DateTimeOffset now, Guid userId, string userName, string title)
+    {
+        lock (_lock)
+        {
+            var day = DayFor(now);
+            day.Watched++;
+            day.Viewers.Add(userId.ToString("N"));
+            var user = UserFor(day, userName);
+            if (user is not null)
+            {
+                user.Watched++;
+            }
+
+            var cleanTitle = Clean(title);
+            if (cleanTitle.Length > 0 && (day.TitlesWatched.ContainsKey(cleanTitle) || day.TitlesWatched.Count < MaxTitlesPerDay))
+            {
+                day.TitlesWatched[cleanTitle] = day.TitlesWatched.GetValueOrDefault(cleanTitle) + 1;
+            }
+
+            _dirty = true;
+        }
+    }
+
     /// <summary>Someone was actively watching for <paramref name="seconds"/> seconds.</summary>
     public void AddWatchTime(DateTimeOffset now, Guid userId, string userName, int seconds)
     {
@@ -167,15 +212,18 @@ public sealed class StatisticsStore
         {
             var day = DayFor(now);
             var changed = false;
+            var at = _toLocalDate(now).ToString("HH:mm", CultureInfo.InvariantCulture);
             if (streams > day.PeakStreams)
             {
                 day.PeakStreams = streams;
+                day.PeakStreamsAt = at;
                 changed = true;
             }
 
             if (online > day.PeakOnline)
             {
                 day.PeakOnline = online;
+                day.PeakOnlineAt = at;
                 changed = true;
             }
 
@@ -230,11 +278,11 @@ public sealed class StatisticsStore
                 var key = Key(date);
                 if (_data.Days.TryGetValue(key, out var d))
                 {
-                    rows.Add(new StatsDayRow(key, d.Plays, (int)(d.WatchSeconds / 60), d.Viewers.Count, d.PeakStreams));
+                    rows.Add(new StatsDayRow(key, d.Plays, d.Watched, (int)(d.WatchSeconds / 60), d.Viewers.Count, d.PeakStreams, d.PeakStreamsAt, d.PeakOnline, d.PeakOnlineAt));
                 }
                 else
                 {
-                    rows.Add(new StatsDayRow(key, 0, 0, 0, 0));
+                    rows.Add(new StatsDayRow(key, 0, 0, 0, 0, 0, null, 0, null));
                 }
             }
 
@@ -245,15 +293,21 @@ public sealed class StatisticsStore
                 .ToList();
 
             var viewers = new HashSet<string>(StringComparer.Ordinal);
-            var users = new Dictionary<string, (int Plays, long Seconds)>(StringComparer.Ordinal);
+            var users = new Dictionary<string, (int Plays, int Watched, long Seconds)>(StringComparer.Ordinal);
             var titles = new Dictionary<string, int>(StringComparer.Ordinal);
+            var titlesWatched = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var d in last30)
             {
                 viewers.UnionWith(d.Viewers);
                 foreach (var (name, u) in d.Users)
                 {
                     var cur = users.GetValueOrDefault(name);
-                    users[name] = (cur.Plays + u.Plays, cur.Seconds + u.Seconds);
+                    users[name] = (cur.Plays + u.Plays, cur.Watched + u.Watched, cur.Seconds + u.Seconds);
+                }
+
+                foreach (var (title, count) in d.TitlesWatched)
+                {
+                    titlesWatched[title] = titlesWatched.GetValueOrDefault(title) + count;
                 }
 
                 foreach (var (title, count) in d.Titles)
@@ -264,6 +318,7 @@ public sealed class StatisticsStore
 
             var summary = new StatsSummary(
                 last30.Sum(d => d.Plays),
+                last30.Sum(d => d.Watched),
                 Math.Round(last30.Sum(d => d.WatchSeconds) / 3600.0, 1),
                 viewers.Count,
                 last30.Count == 0 ? 0 : last30.Max(d => d.PeakStreams),
@@ -272,12 +327,13 @@ public sealed class StatisticsStore
             var topUsers = users
                 .OrderByDescending(kv => kv.Value.Seconds).ThenByDescending(kv => kv.Value.Plays).ThenBy(kv => kv.Key, StringComparer.Ordinal)
                 .Take(5)
-                .Select(kv => new StatsTopRow(kv.Key, kv.Value.Plays, (int)(kv.Value.Seconds / 60)))
+                .Select(kv => new StatsTopRow(kv.Key, kv.Value.Plays, kv.Value.Watched, (int)(kv.Value.Seconds / 60)))
                 .ToList();
-            var topTitles = titles
-                .OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal)
+            var topTitles = titles.Keys.Union(titlesWatched.Keys)
+                .Select(k => (Title: k, Plays: titles.GetValueOrDefault(k), Watched: titlesWatched.GetValueOrDefault(k)))
+                .OrderByDescending(x => x.Watched).ThenByDescending(x => x.Plays).ThenBy(x => x.Title, StringComparer.Ordinal)
                 .Take(5)
-                .Select(kv => new StatsTopRow(kv.Key, kv.Value, 0))
+                .Select(x => new StatsTopRow(x.Title, x.Plays, x.Watched, 0))
                 .ToList();
 
             return new StatsHistory(rows, summary, topUsers, topTitles, _data.AllTimePeakStreams, _data.AllTimePeakDate, _data.Since);

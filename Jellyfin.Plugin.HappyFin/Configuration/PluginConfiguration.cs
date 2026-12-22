@@ -109,6 +109,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Count users, plays and watch time (saved locally, 90 days). On by default; it only reads, it never changes anything.</summary>
     public bool StatisticsEnabled { get; set; } = true;
 
+    /// <summary>
+    /// A play counts as "watched" (like a YouTube view, as opposed to just a start) after this many seconds of ACTIVE
+    /// watching (paused time does not count). Default 30. For items shorter than this the threshold is 90% of the runtime.
+    /// </summary>
+    public int StatisticsWatchedSeconds { get; set; } = 30;
+
+    /// <summary>Alternatively a play counts as watched at this percentage of the runtime (0 = switched off). Whichever comes first.</summary>
+    public int StatisticsWatchedPercent { get; set; }
+
     // ------------------------------------------------------------------
     // Feature 5: accounts  (Services/Accounts/)
     // ------------------------------------------------------------------

@@ -19,10 +19,10 @@ public class StatisticsController : ControllerBase
     /// <summary>The current numbers and the history.</summary>
     [HttpGet]
     [Produces(MediaTypeNames.Application.Json)]
-    public ActionResult<StatisticsDto> Get()
+    public ActionResult<StatisticsDto> Get([FromQuery] int days = 14)
     {
         Response.Headers.CacheControl = "no-store";
-        return _service.GetSnapshot();
+        return _service.GetSnapshot(days);
     }
 
     /// <summary>Deletes all history (the numbers start again from zero).</summary>
