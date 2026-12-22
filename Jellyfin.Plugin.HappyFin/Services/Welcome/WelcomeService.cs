@@ -72,13 +72,10 @@ public sealed class WelcomeService
         {
             lock (_lock)
             {
-                if (!_store.BaselineDone)
+                if (mode == WelcomeMode.NewUsers && !_store.BaselineDone)
                 {
-                    // One time: users that already exist when the feature is first used are not "new".
-                    _store.MarkSeen(
-                        mode == WelcomeMode.NewUsers ? _allUserIds() : [],
-                        revision,
-                        completeBaseline: true);
+                    // One time: users that already exist when "new users" is first used are not "new".
+                    _store.MarkSeen(_allUserIds(), revision, completeBaseline: true);
                 }
 
                 if (_store.SeenRevision(userId) >= revision)

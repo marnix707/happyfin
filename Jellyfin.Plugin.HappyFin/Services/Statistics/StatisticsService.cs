@@ -51,7 +51,9 @@ public sealed class StatisticsService : BackgroundService
     private readonly Func<DateTimeOffset> _now;
     private readonly Dictionary<string, ActivePlay> _active = new(StringComparer.Ordinal);
     private readonly Dictionary<(Guid User, Guid Item), DateTimeOffset> _recentWatched = new();
-    private DateTimeOffset? _lastTick;
+
+    // Guards the two dictionaries above: the timer and Jellyfin's event threads both use them.
+    private readonly object _gate = new();
     private DateTimeOffset _lastPrune = DateTimeOffset.MinValue;
 
     /// <summary>Created by dependency injection.</summary>
@@ -91,6 +93,8 @@ public sealed class StatisticsService : BackgroundService
     {
         // Subscribed here, not in ExecuteAsync: since .NET 10 ExecuteAsync is not guaranteed to run synchronously inside StartAsync.
         _sessionManager.PlaybackStart += OnPlaybackStart;
+        _sessionManager.PlaybackProgress += OnPlaybackProgress;
+        _sessionManager.PlaybackStopped += OnPlaybackStopped;
         _logger.LogInformation("Statistics service started.");
         return base.StartAsync(cancellationToken);
     }
@@ -98,7 +102,7 @@ public sealed class StatisticsService : BackgroundService
     /// <inheritdoc />
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
-        _sessionManager.PlaybackStart -= OnPlaybackStart;
+        Unsubscribe();
         try
         {
             await base.StopAsync(cancellationToken).ConfigureAwait(false);
@@ -112,7 +116,7 @@ public sealed class StatisticsService : BackgroundService
     /// <inheritdoc />
     public override void Dispose()
     {
-        _sessionManager.PlaybackStart -= OnPlaybackStart;
+        Unsubscribe();
         base.Dispose();
     }
 
@@ -145,64 +149,82 @@ public sealed class StatisticsService : BackgroundService
     /// <summary>One measurement: credits watch time, notes who is online and keeps the peaks.</summary>
     internal void Tick()
     {
-        if (!Enabled())
+        lock (_gate)
         {
-            _lastTick = null;
-            return;
-        }
-
-        var now = _now();
-        _lastTick = now;
-
-        var config = _getConfig();
-        var streams = 0;
-        var online = new HashSet<Guid>();
-        var stillPlaying = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var session in _sessionManager.Sessions.ToList())
-        {
-            if (session.UserId == Guid.Empty)
+            if (!Enabled())
             {
-                continue;
+                _active.Clear();   // nothing watched while switched off may be credited later
+                return;
             }
 
-            var playing = session.NowPlayingItem is not null;
-            if (playing)
+            var now = _now();
+            var config = _getConfig();
+            var streams = 0;
+            var online = new HashSet<Guid>();
+            var stillPlaying = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var session in _sessionManager.Sessions.ToList())
             {
-                streams++;
-                online.Add(session.UserId);
-                stillPlaying.Add(session.Id);
-                var play = ActiveFor(session, now, countStart: false);
-                var credit = (int)Math.Clamp((now - play.Last).TotalSeconds, 0, MaxSecondsPerTick);
-                play.Last = now;
-                if (!session.PlayState.IsPaused && credit > 0)
+                if (session.UserId == Guid.Empty)
                 {
-                    _store.AddWatchTime(now, session.UserId, session.UserName ?? string.Empty, credit);
-                    play.Seconds += credit;
-                    CheckWatched(play, now, config);
+                    continue;
+                }
+
+                if (session.NowPlayingItem is not null)
+                {
+                    streams++;
+                    online.Add(session.UserId);
+                    stillPlaying.Add(session.Id);
+                    var paused = session.PlayState.IsPaused;
+                    Advance(ActiveFor(session, now), now, paused, !paused, config);
+                }
+                else if (now.UtcDateTime - session.LastActivityDate <= OnlineWindow)
+                {
+                    online.Add(session.UserId);
                 }
             }
-            else if (now.UtcDateTime - session.LastActivityDate <= OnlineWindow)
+
+            foreach (var gone in _active.Keys.Where(k => !stillPlaying.Contains(k)).ToList())
             {
-                online.Add(session.UserId);
+                _active.Remove(gone);
+            }
+
+            foreach (var old in _recentWatched.Where(kv => now - kv.Value > RepeatWindow).Select(kv => kv.Key).ToList())
+            {
+                _recentWatched.Remove(old);
+            }
+
+            _store.RecordSample(now, streams, online.Count);
+
+            if (now - _lastPrune > TimeSpan.FromHours(1))
+            {
+                _store.Prune(now);
+                _lastPrune = now;
             }
         }
+    }
 
-        foreach (var gone in _active.Keys.Where(k => !stillPlaying.Contains(k)).ToList())
+    /// <summary>
+    /// Moves a play forward to <paramref name="now"/>. <paramref name="counts"/>: was it playing during the time since the
+    /// last look? The timer judges that by the current state; a progress or stop event by the state before it, because
+    /// it arrives at the very moment that state ends.
+    /// </summary>
+    private void Advance(ActivePlay play, DateTimeOffset now, bool paused, bool counts, PluginConfiguration? config)
+    {
+        var elapsed = (now - play.Last).TotalSeconds;
+        var credit = (int)Math.Clamp(elapsed, 0, MaxSecondsPerTick);
+        play.Paused = paused;
+        if (credit == 0)
         {
-            _active.Remove(gone);
+            return;   // keep the start of the interval: progress events can come less than a second apart
         }
 
-        foreach (var old in _recentWatched.Where(kv => now - kv.Value > RepeatWindow).Select(kv => kv.Key).ToList())
+        // Only whole seconds are used up; the rest stays for the next time, or frequent events would lose time.
+        play.Last = elapsed > MaxSecondsPerTick ? now : play.Last.AddSeconds(credit);
+        if (counts)
         {
-            _recentWatched.Remove(old);
-        }
-
-        _store.RecordSample(now, streams, online.Count);
-
-        if (now - _lastPrune > TimeSpan.FromHours(1))
-        {
-            _store.Prune(now);
-            _lastPrune = now;
+            _store.AddWatchTime(now, play.UserId, play.UserName, credit);
+            play.Seconds += credit;
+            CheckWatched(play, now, config);
         }
     }
 
@@ -219,8 +241,11 @@ public sealed class StatisticsService : BackgroundService
             var item = session.NowPlayingItem;
             var title = !string.IsNullOrWhiteSpace(item?.SeriesName) ? item!.SeriesName : (item?.Name ?? e.Item?.Name ?? string.Empty);
             var now = _now();
-            _active[session.Id] = new ActivePlay(session.UserId, session.UserName ?? string.Empty, item?.Id ?? e.Item?.Id ?? Guid.Empty, title!, item?.RunTimeTicks ?? e.Item?.RunTimeTicks, now);
-            _store.RecordPlay(now, session.UserId, session.UserName ?? string.Empty, title!);
+            lock (_gate)
+            {
+                _active[session.Id] = new ActivePlay(session.UserId, session.UserName ?? string.Empty, item?.Id ?? e.Item?.Id ?? Guid.Empty, title!, item?.RunTimeTicks ?? e.Item?.RunTimeTicks, now);
+                _store.RecordPlay(now, session.UserId, session.UserName ?? string.Empty, title!);
+            }
         }
         catch (Exception ex)
         {
@@ -228,8 +253,63 @@ public sealed class StatisticsService : BackgroundService
         }
     }
 
+    // Progress arrives every few seconds and right away on pause / resume.
+    private void OnPlaybackProgress(object? sender, PlaybackProgressEventArgs e)
+    {
+        try
+        {
+            if (e.Session is not { } session || !Enabled())
+            {
+                return;
+            }
+
+            lock (_gate)
+            {
+                if (_active.TryGetValue(session.Id, out var play))
+                {
+                    Advance(play, _now(), e.IsPaused, !play.Paused, _getConfig());
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error in statistics PlaybackProgress handler.");
+        }
+    }
+
+    // Without this the last seconds before stopping would be lost, so a short view could miss the "watched" threshold.
+    private void OnPlaybackStopped(object? sender, PlaybackStopEventArgs e)
+    {
+        try
+        {
+            if (e.Session is not { } session || !Enabled())
+            {
+                return;
+            }
+
+            lock (_gate)
+            {
+                if (_active.Remove(session.Id, out var play))
+                {
+                    Advance(play, _now(), play.Paused, !play.Paused, _getConfig());
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error in statistics PlaybackStopped handler.");
+        }
+    }
+
+    private void Unsubscribe()
+    {
+        _sessionManager.PlaybackStart -= OnPlaybackStart;
+        _sessionManager.PlaybackProgress -= OnPlaybackProgress;
+        _sessionManager.PlaybackStopped -= OnPlaybackStopped;
+    }
+
     /// <summary>The play of this session; started by the start event, or (plugin started mid-play / next episode) noticed by the tick.</summary>
-    private ActivePlay ActiveFor(SessionInfo session, DateTimeOffset now, bool countStart)
+    private ActivePlay ActiveFor(SessionInfo session, DateTimeOffset now)
     {
         var item = session.NowPlayingItem;
         var itemId = item?.Id ?? Guid.Empty;
@@ -239,7 +319,10 @@ public sealed class StatisticsService : BackgroundService
         }
 
         var title = !string.IsNullOrWhiteSpace(item?.SeriesName) ? item!.SeriesName : (item?.Name ?? string.Empty);
-        var play = new ActivePlay(session.UserId, session.UserName ?? string.Empty, itemId, title!, item?.RunTimeTicks, now);
+        var play = new ActivePlay(session.UserId, session.UserName ?? string.Empty, itemId, title!, item?.RunTimeTicks, now)
+        {
+            Paused = session.PlayState.IsPaused
+        };
         _active[session.Id] = play;
         return play;
     }
@@ -326,7 +409,12 @@ public sealed class StatisticsService : BackgroundService
     /// <summary>Deletes all history.</summary>
     public void Reset()
     {
-        _store.Reset();
+        lock (_gate)
+        {
+            _recentWatched.Clear();
+            _store.Reset();
+        }
+
         _logger.LogInformation("Statistics history deleted.");
     }
 
@@ -349,5 +437,7 @@ public sealed class StatisticsService : BackgroundService
         public double Seconds { get; set; }
 
         public bool Counted { get; set; }
+
+        public bool Paused { get; set; }
     }
 }

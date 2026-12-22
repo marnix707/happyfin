@@ -23,7 +23,12 @@ public sealed record PasswordRow(
     [property: JsonPropertyName("state")] string State,
     [property: JsonPropertyName("reason")] string? Reason,
     [property: JsonPropertyName("firstSeen")] string FirstSeen,
-    [property: JsonPropertyName("daysLeft")] int? DaysLeft);
+    [property: JsonPropertyName("daysLeft")] int? DaysLeft)
+{
+    /// <summary>The account. Only used inside the plugin (not sent to the page).</summary>
+    [JsonIgnore]
+    public Guid Id { get; init; }
+}
 
 /// <summary>A deletion (or a dry-run deletion) that happened, for the audit list on the settings page.</summary>
 public sealed record PasswordAudit(
@@ -51,6 +56,7 @@ public sealed class PasswordWatchStore
     public const int AuditSize = 50;
 
     private readonly object _lock = new();
+    private readonly object _writeLock = new();
     private readonly string? _path;
     private Data _data = new();
     private bool _dirty;
@@ -60,17 +66,7 @@ public sealed class PasswordWatchStore
     public PasswordWatchStore(string? path)
     {
         _path = path;
-        if (path is not null && File.Exists(path))
-        {
-            try
-            {
-                _data = JsonSerializer.Deserialize<Data>(File.ReadAllText(path)) ?? new Data();
-            }
-            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-            {
-                _data = new Data();
-            }
-        }
+        _data = StateFile.Load<Data>(path);
     }
 
     /// <summary>Short fingerprint of a password hash, or null when the account has no password.</summary>
@@ -122,6 +118,43 @@ public sealed class PasswordWatchStore
                 _data.Initialized = true;
                 _dirty = true;
             }
+        }
+    }
+
+    /// <summary>
+    /// Notes since when accounts that already existed are included. Their deadline counts from that moment, not from the
+    /// (maybe much older) moment they were first seen: ticking the box must never make anyone due right away.
+    /// </summary>
+    public void NoteIncludeExisting(DateTimeOffset now, bool include)
+    {
+        lock (_lock)
+        {
+            if (include == (_data.ExistingSince is not null))
+            {
+                return;
+            }
+
+            _data.ExistingSince = include ? now : null;
+            _dirty = true;
+        }
+    }
+
+    /// <summary>
+    /// The watch was switched off. Accounts that appear while it is off count as "already existed" when it is switched
+    /// on again. What is known about the other accounts is kept.
+    /// </summary>
+    public void Pause()
+    {
+        lock (_lock)
+        {
+            if (!_data.Initialized && _data.ExistingSince is null)
+            {
+                return;
+            }
+
+            _data.Initialized = false;
+            _data.ExistingSince = null;
+            _dirty = true;
         }
     }
 
@@ -177,12 +210,19 @@ public sealed class PasswordWatchStore
                 }
                 else
                 {
-                    left = (int)Math.Ceiling((r.FirstSeen.AddDays(days) - now).TotalDays);
+                    var start = r.FirstSeen;
+                    if (r.Existing)
+                    {
+                        var since = _data.ExistingSince ?? now;
+                        start = since > start ? since : start;
+                    }
+
+                    left = (int)Math.Ceiling((start.AddDays(days) - now).TotalDays);
                     state = left <= 0 ? "due" : "waiting";
                     left = Math.Max(0, left.Value);
                 }
 
-                rows.Add(new PasswordRow(user.Name, state, reason, r.FirstSeen.ToString("O"), left));
+                rows.Add(new PasswordRow(user.Name, state, reason, r.FirstSeen.ToString("O"), left) { Id = user.Id });
             }
 
             return rows
@@ -220,36 +260,28 @@ public sealed class PasswordWatchStore
     /// <summary>Writes the file when something changed.</summary>
     public void SaveIfDirty()
     {
-        string json;
-        lock (_lock)
+        // One writer at a time: otherwise an older snapshot (timer) could overwrite a newer one (reset button).
+        lock (_writeLock)
         {
-            if (!_dirty || _path is null)
-            {
-                _dirty = false;
-                return;
-            }
-
-            json = JsonSerializer.Serialize(_data);
-            _dirty = false;
-        }
-
-        try
-        {
-            var directory = Path.GetDirectoryName(_path);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, json);
-            File.Move(temp, _path!, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
+            string json;
             lock (_lock)
             {
-                _dirty = true;   // try again next time
+                if (!_dirty || _path is null)
+                {
+                    _dirty = false;
+                    return;
+                }
+
+                json = JsonSerializer.Serialize(_data);
+                _dirty = false;
+            }
+
+            if (!StateFile.TryWrite(_path, json))
+            {
+                lock (_lock)
+                {
+                    _dirty = true;   // try again next time
+                }
             }
         }
     }
@@ -257,6 +289,8 @@ public sealed class PasswordWatchStore
     private sealed class Data
     {
         public bool Initialized { get; set; }
+
+        public DateTimeOffset? ExistingSince { get; set; }
 
         public Dictionary<string, Record> Users { get; set; } = new();
 
@@ -307,8 +341,7 @@ public sealed class PasswordWatchService : BackgroundService
     private readonly Func<IReadOnlyList<PasswordUser>> _readUsers;
     private readonly Func<Guid, Task> _delete;
     private readonly Func<DateTimeOffset> _now;
-    private readonly HashSet<string> _loggedDry = new();
-    private bool _tooMany;
+    private readonly HashSet<Guid> _loggedDry = new();
 
     /// <summary>Created by dependency injection.</summary>
     public PasswordWatchService(ILogger<PasswordWatchService> logger, IApplicationPaths paths, IUserManager userManager)
@@ -348,7 +381,9 @@ public sealed class PasswordWatchService : BackgroundService
             return new PasswordDto("off", Days(config), false, [], _store.GetAudit());
         }
 
-        return new PasswordDto(mode, Days(config), _tooMany, _store.GetReport(_now(), _readUsers(), Days(config), config.PasswordWatchIncludeExisting, Ignored(config)), _store.GetAudit());
+        var rows = _store.GetReport(_now(), _readUsers(), Days(config), config.PasswordWatchIncludeExisting, Ignored(config));
+        var tooMany = mode is "dryrun" or "delete" && rows.Count(r => r.State == "due") > MaxPerRound;
+        return new PasswordDto(mode, Days(config), tooMany, rows, _store.GetAudit());
     }
 
     /// <inheritdoc />
@@ -362,11 +397,14 @@ public sealed class PasswordWatchService : BackgroundService
                 try
                 {
                     await TickAsync().ConfigureAwait(false);
-                    _store.SaveIfDirty();
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error while checking account passwords; nothing was deleted this round.");
+                    _logger.LogError(ex, "Error while checking account passwords; the next round tries again.");
+                }
+                finally
+                {
+                    _store.SaveIfDirty();   // also after an error: what was already deleted stays in the audit list
                 }
             }
         }
@@ -394,8 +432,14 @@ public sealed class PasswordWatchService : BackgroundService
     {
         var config = _getConfig();
         var mode = Mode(config);
-        if (config is null || mode == "off")
+        if (config is null)
         {
+            return;
+        }
+
+        if (mode == "off")
+        {
+            _store.Pause();
             return;
         }
 
@@ -407,6 +451,7 @@ public sealed class PasswordWatchService : BackgroundService
 
         var now = _now();
         _store.Observe(now, users);
+        _store.NoteIncludeExisting(now, config.PasswordWatchIncludeExisting);
         if (mode is not ("dryrun" or "delete"))
         {
             return;
@@ -414,8 +459,7 @@ public sealed class PasswordWatchService : BackgroundService
 
         var days = Days(config);
         var due = _store.GetReport(now, users, days, config.PasswordWatchIncludeExisting, Ignored(config)).Where(r => r.State == "due").ToList();
-        _tooMany = due.Count > MaxPerRound;
-        if (_tooMany)
+        if (due.Count > MaxPerRound)
         {
             _logger.LogWarning(
                 "Password watch: {Count} accounts are past the deadline at once (limit {Max}). Nothing is deleted; check this by hand.",
@@ -426,7 +470,7 @@ public sealed class PasswordWatchService : BackgroundService
 
         foreach (var row in due)
         {
-            var user = users.FirstOrDefault(u => string.Equals(u.Name, row.User, StringComparison.Ordinal));
+            var user = users.FirstOrDefault(u => u.Id == row.Id);
             if (user is null || user.IsAdmin)
             {
                 continue;
@@ -434,7 +478,7 @@ public sealed class PasswordWatchService : BackgroundService
 
             if (mode == "dryrun")
             {
-                if (_loggedDry.Add(user.Name))
+                if (_loggedDry.Add(user.Id))
                 {
                     _logger.LogWarning("Password watch DRY RUN: account '{User}' would be deleted (password not changed within {Days} days). Nothing was deleted.", user.Name, days);
                     _store.AddAudit(now, user.Name, deleted: false);

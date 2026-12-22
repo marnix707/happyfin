@@ -60,6 +60,7 @@ public sealed class AccountActivityStore
     private static readonly TimeSpan SameEventWindow = TimeSpan.FromHours(1);
 
     private readonly object _lock = new();
+    private readonly object _writeLock = new();
     private readonly string? _path;
     private Data _data = new();
     private bool _dirty;
@@ -68,17 +69,7 @@ public sealed class AccountActivityStore
     public AccountActivityStore(string? path)
     {
         _path = path;
-        if (path is not null && File.Exists(path))
-        {
-            try
-            {
-                _data = JsonSerializer.Deserialize<Data>(File.ReadAllText(path)) ?? new Data();
-            }
-            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-            {
-                _data = new Data();   // corrupt file: start empty, only history is lost
-            }
-        }
+        _data = StateFile.Load<Data>(path);
     }
 
     /// <summary>"192.0.2.7" stays as it is; an IPv6 address becomes its /64 prefix, because those change all the time.</summary>
@@ -233,36 +224,28 @@ public sealed class AccountActivityStore
     /// <summary>Writes the file if something changed.</summary>
     public void SaveIfDirty()
     {
-        string json;
-        lock (_lock)
+        // One writer at a time: otherwise an older snapshot (timer) could overwrite a newer one (reset button).
+        lock (_writeLock)
         {
-            if (!_dirty || _path is null)
-            {
-                _dirty = false;
-                return;
-            }
-
-            json = JsonSerializer.Serialize(_data);
-            _dirty = false;
-        }
-
-        try
-        {
-            var directory = Path.GetDirectoryName(_path);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, json);
-            File.Move(temp, _path!, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
+            string json;
             lock (_lock)
             {
-                _dirty = true;   // try again next time
+                if (!_dirty || _path is null)
+                {
+                    _dirty = false;
+                    return;
+                }
+
+                json = JsonSerializer.Serialize(_data);
+                _dirty = false;
+            }
+
+            if (!StateFile.TryWrite(_path, json))
+            {
+                lock (_lock)
+                {
+                    _dirty = true;   // try again next time
+                }
             }
         }
     }

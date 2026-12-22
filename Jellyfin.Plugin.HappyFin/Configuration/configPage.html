@@ -66,12 +66,6 @@
     #HappyFinConfigPage .hf-stat .num { font-size: 2em; font-weight: 700; line-height: 1.1; color: var(--hf-accent); }
     #HappyFinConfigPage .hf-stat .lbl { opacity: .8; margin-top: .2em; }
     #HappyFinConfigPage .hf-chart-title { font-weight: 600; margin: 0 0 .5em; }
-    #HappyFinConfigPage .hf-chart { display: flex; align-items: flex-end; gap: 4px; height: 8.5em; }
-    #HappyFinConfigPage .hf-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
-    #HappyFinConfigPage .hf-col .v { font-size: .7em; opacity: .8; height: 1.2em; }
-    #HappyFinConfigPage .hf-col .bar { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--hf-accent); }
-    #HappyFinConfigPage .hf-col .bar.zero { background: rgba(128,128,128,.35); }
-    #HappyFinConfigPage .hf-col .d { font-size: .65em; opacity: .65; height: 1.4em; padding-top: .3em; white-space: nowrap; }
     #HappyFinConfigPage .hf-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1.2em; }
     #HappyFinConfigPage .hf-rank-row { display: flex; justify-content: space-between; gap: .8em; padding: .45em 0; border-bottom: 1px solid var(--hf-line); }
     #HappyFinConfigPage .hf-rank-row span:first-child { overflow-wrap: anywhere; }
@@ -788,6 +782,7 @@
                     'ov.live.ann': 'A server announcement is active ({kind}).',
                     'ov.live.proxy': 'Outside sessions all come from your proxy, so account sharing cannot be detected.',
                     'ov.live.dry': 'The stream limit is in dry run: it only logs.',
+                    'save.err': 'Saving failed. Check the connection and try again.',
                     'ov.live.err': 'Could not load everything.',
                     'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
                     'ac.title': 'Accounts',
@@ -1043,6 +1038,7 @@
                     'ov.live.ann': 'Er staat een serverbericht actief ({kind}).',
                     'ov.live.proxy': 'Alle externe sessies komen van je proxy, dus account delen kan niet worden opgemerkt.',
                     'ov.live.dry': 'De streamlimiet staat op proefdraaien: er wordt alleen gelogd.',
+                    'save.err': 'Opslaan is mislukt. Controleer de verbinding en probeer het opnieuw.',
                     'ov.live.err': 'Niet alles kon worden geladen.',
                     'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
                     'ac.title': 'Accounts',
@@ -1190,8 +1186,8 @@
                 updateStreamLimitHint();
             }
 
-            // ---------- Feature 1: Stream limit ----------
-            function loadStreamLimit(config) {
+            // ---------- Loading / saving the settings of the features (welcome has its own pair below) ----------
+            function loadSettings(config) {
                 $('StreamLimitEnabled').checked = !!config.StreamLimitEnabled;
                 $('StreamLimitDryRun').checked = !!config.StreamLimitDryRun;
                 $('StreamLimitMaxExternalStreams').value = config.StreamLimitMaxExternalStreams;
@@ -1218,7 +1214,7 @@
                 updateStreamLimitHint();
             }
 
-            function saveStreamLimit(config) {
+            function saveSettings(config) {
                 var limit = parseInt($('StreamLimitMaxExternalStreams').value, 10);
                 config.StreamLimitEnabled = $('StreamLimitEnabled').checked;
                 config.StreamLimitDryRun = $('StreamLimitDryRun').checked;
@@ -1447,9 +1443,17 @@
                     });
                 }, function () { box.textContent = t('live.err'); });
             }
+            // Stop polling when the admin leaves the page (Jellyfin keeps it in the document, only hidden).
+            function stopLive() { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
+            page.addEventListener('viewhide', stopLive);
+            page.addEventListener('pagehide', stopLive);
             page.addEventListener('pageshow', function () {
-                if (liveTimer) { clearInterval(liveTimer); }
-                liveTimer = setInterval(function () { if (document.body.contains(page)) { refreshLive(); refreshStats(); refreshAccounts(); refreshPasswords(); refreshOverview(); } else { clearInterval(liveTimer); } }, 5000);
+                stopLive();
+                liveTimer = setInterval(function () {
+                    if (!document.body.contains(page)) { stopLive(); return; }
+                    if (document.hidden) { return; }
+                    refreshLive(); refreshStats(); refreshAccounts(); refreshPasswords(); refreshOverview();
+                }, 5000);
                 setTimeout(refreshLive, 300);
                 refreshAnn();
                 refreshStats();
@@ -1475,7 +1479,6 @@
 
             function refreshAnn() {
                 ApiClient.getJSON(ApiClient.getUrl('HappyFin/Announcement')).then(function (st) {
-                    var on = $('AnnouncementsEnabled').checked;
                     var pill = st.active ? 'an.pill.active' : 'an.pill.idle';
                     [$('AnnPill'), $('OvAnnounce')].forEach(function (el) {
                         el.className = 'hf-pill' + (st.active ? ' dry' : '');
@@ -1535,7 +1538,10 @@
             var gb = { charts: [{ locked: false, series: ['plays', 'watched'] }], range: 14, days: [], watchedSeconds: 30 };
             try {
                 var saved = JSON.parse(window.localStorage.getItem('happyfin.graphs') || 'null');
-                if (saved && saved.charts && saved.charts.length) { gb.charts = saved.charts; gb.range = saved.range || 14; }
+                if (saved && saved.charts && saved.charts.length && saved.charts.every(function (c) { return c && Array.isArray(c.series); })) {
+                    gb.charts = saved.charts;
+                    gb.range = [7, 14, 30, 90].indexOf(saved.range) >= 0 ? saved.range : 14;
+                }
             } catch (e) { }
             function gbSave() { try { window.localStorage.setItem('happyfin.graphs', JSON.stringify({ charts: gb.charts, range: gb.range })); } catch (e) { } }
             function gbDef(key) { for (var i = 0; i < GB_SERIES.length; i++) { if (GB_SERIES[i].key === key) { return GB_SERIES[i]; } } return null; }
@@ -1936,10 +1942,10 @@
                 showVersion();
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
-                    loadStreamLimit(config);
+                    loadSettings(config);
                     loadWelcome(config);
                     Dashboard.hideLoadingMsg();
-                });
+                }, function () { Dashboard.hideLoadingMsg(); });
             });
 
             form.addEventListener('submit', function (e) {
@@ -1947,12 +1953,12 @@
                 Dashboard.showLoadingMsg();
                 // Fetch the current config first, so fields of other features (that this page may not know) are not overwritten.
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
-                    saveStreamLimit(config);
+                    saveSettings(config);
                     saveWelcome(config);
                     ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
-                    });
-                });
+                    }, function () { Dashboard.hideLoadingMsg(); Dashboard.alert(t('save.err')); });
+                }, function () { Dashboard.hideLoadingMsg(); Dashboard.alert(t('save.err')); });
                 return false;
             });
         })();

@@ -31,10 +31,12 @@ entry = {
 manifest = json.load(open("manifest.json")) if os.path.exists("manifest.json") else []
 plugin = next((p for p in manifest if p["guid"] == meta["guid"]), None)
 if plugin is None:
-    plugin = {"guid": meta["guid"], "name": meta["name"], "description": meta.get("description", ""),
-              "overview": meta.get("overview", ""), "owner": meta.get("owner", ""),
-              "category": meta.get("category", "General"), "versions": []}
+    plugin = {"guid": meta["guid"], "versions": []}
     manifest.append(plugin)
+# Refreshed every release, so the catalog does not keep showing an old description.
+versions = plugin.pop("versions")
+plugin.update({"name": meta["name"], "description": meta.get("description", ""), "overview": meta.get("overview", ""),
+               "owner": meta.get("owner", ""), "category": meta.get("category", "General"), "versions": versions})
 plugin["versions"] = [v for v in plugin["versions"] if v["version"] != version]
 plugin["versions"].insert(0, entry)   # newest first
 json.dump(manifest, open("manifest.json", "w", encoding="utf-8"), indent=2, ensure_ascii=False)

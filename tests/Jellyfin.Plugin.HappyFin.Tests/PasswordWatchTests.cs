@@ -169,6 +169,46 @@ public class PasswordWatchTests : IDisposable
     }
 
     [Fact]
+    public async Task Including_existing_accounts_later_gives_them_the_full_period_from_that_moment()
+    {
+        var old = U("old");
+        _users.Add(old);
+        var s = Build();
+        await s.TickAsync();
+
+        _now = T0.AddDays(100);
+        _config.PasswordWatchIncludeExisting = true;   // ticked long after the accounts were first seen
+        await s.TickAsync();
+        Assert.Empty(_deleted);
+        Assert.Equal(14, s.GetSnapshot().Rows.Single().DaysLeft);
+
+        _now = T0.AddDays(114);
+        await s.TickAsync();
+        Assert.Equal([old.Id], _deleted);
+    }
+
+    [Fact]
+    public async Task Accounts_made_while_the_watch_was_off_count_as_existing()
+    {
+        _users.Add(U("old"));
+        var s = Build();
+        await s.TickAsync();
+
+        _config.PasswordWatchMode = "off";
+        await s.TickAsync();
+        _users.Add(U("later"));
+
+        _config.PasswordWatchMode = "delete";
+        _now = T0.AddDays(1);
+        await s.TickAsync();
+        _now = T0.AddDays(60);
+        await s.TickAsync();
+
+        Assert.Empty(_deleted);
+        Assert.Equal("existing", s.GetSnapshot().Rows.Single(r => r.User == "later").Reason);
+    }
+
+    [Fact]
     public async Task Too_many_due_at_once_deletes_nothing()
     {
         _users.Add(U("old"));

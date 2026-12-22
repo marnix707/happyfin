@@ -17,18 +17,7 @@ public sealed class WelcomeStore
     public WelcomeStore(string? path)
     {
         _path = path;
-        if (path is not null && File.Exists(path))
-        {
-            try
-            {
-                _data = JsonSerializer.Deserialize<Data>(File.ReadAllText(path)) ?? new Data();
-            }
-            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-            {
-                // Corrupt or unreadable file: start empty. Worst case people see the message once more.
-                _data = new Data();
-            }
-        }
+        _data = StateFile.Load<Data>(path);   // corrupt: worst case people see the message once more
     }
 
     /// <summary>True once the one-time "existing users count as welcomed" step has been done.</summary>
@@ -71,26 +60,10 @@ public sealed class WelcomeStore
 
     private void Save()
     {
-        if (_path is null)
+        // Not fatal when it fails: the state stays in memory; after a restart someone may see the message again.
+        if (_path is not null)
         {
-            return;
-        }
-
-        try
-        {
-            var directory = Path.GetDirectoryName(_path);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(_data));
-            File.Move(temp, _path, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Not fatal: the state stays in memory; after a restart someone may see the message again.
+            StateFile.TryWrite(_path, JsonSerializer.Serialize(_data));
         }
     }
 

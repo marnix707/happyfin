@@ -35,6 +35,17 @@ public class WelcomeServiceTests
     }
 
     [Fact]
+    public void Switching_from_everyone_to_new_users_still_treats_existing_accounts_as_old()
+    {
+        var config = new PluginConfiguration { WelcomeVisibility = "everyone" };
+        var service = new WelcomeService(new WelcomeStore(null), () => config, () => [Existing]);
+        Assert.True(service.Evaluate(Guid.NewGuid(), "A", "en").Show);
+
+        config.WelcomeVisibility = "new";
+        Assert.False(service.Evaluate(Existing, "Old", "en").Show);
+    }
+
+    [Fact]
     public void Existing_users_count_as_welcomed_but_new_users_see_it_until_they_close_it()
     {
         var (service, _, users) = Build();

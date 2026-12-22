@@ -25,7 +25,6 @@ https://raw.githubusercontent.com/marnix707/happyfin/main/manifest.json
 ```
 
 Then open the **Catalog**, install the plugin and restart Jellyfin. Updates show up as normal plugin updates.
-The manifest only exists after the first release has been published (see "Releasing").
 
 Language: the settings page follows the language of your Jellyfin web client (English or Dutch, otherwise English).
 The notification sent to a viewer follows the **server** UI language (Dashboard → General), because Jellyfin does not tell
@@ -229,7 +228,8 @@ HappyFin uses the same idea with settings you control:
 - Counted once per play, and the same person watching the same item again within 30 minutes is one watched (a play still
   counts), so rewinding or restarting does not inflate the number.
 
-**How it counts.** Every 30 seconds the plugin looks at the sessions (and at every playback start). Watching time only
+**How it counts.** Every 30 seconds the plugin looks at the sessions, and it follows the start, progress and stop events
+of every playback, so the last seconds before stopping count too. Watching time only
 counts while something really plays: a paused stream does not add time, and after a stall or a clock jump at most 90 seconds
 are credited. It is read-only: it never changes sessions or users. History from before this version has no watched numbers.
 
@@ -256,7 +256,8 @@ an account; you do that yourself in Dashboard → Users.
   Setting `What to do`: *Off* (default), *Only show the list*, *Dry run* (the log and the audit list show which accounts
   **would** be deleted) or *Delete accounts automatically* after N days (default 14).
   **Brakes:** off by default; administrators, accounts without a password and ignored names are never touched; accounts that
-  already existed when you switched it on are exempt unless you opt in; the account is checked again right before deleting;
+  already existed when you switched it on (also those made while it was off) are exempt unless you opt in, and then their
+  period starts at the moment you opt in; the account is checked again right before deleting;
   and if more than 3 accounts are past the deadline at the same moment, nothing is deleted. Deleting is permanent. Every
   (dry-run) deletion is written to the Jellyfin log and kept in an audit list. If the plugin's file is lost, every account
   counts as "existing" again, which is the safe direction. Start with *Dry run*.
@@ -302,11 +303,15 @@ and then asks for a restart. No tag has to be pushed; to release without a code 
 Jellyfin.Plugin.HappyFin/
 ├─ Plugin.cs                      BasePlugin + IHasWebPages, GUID, name (no feature logic)
 ├─ PluginServiceRegistrator.cs    registers one IHostedService per feature
-├─ Configuration/                 PluginConfiguration.cs (one class, prefix per feature) + configPage.html (one <fieldset> per feature, en/nl)
+├─ Configuration/                 PluginConfiguration.cs (one class, prefix per feature) + configPage.html (one tab per feature, en/nl)
 ├─ Localization/Strings.cs        server-side texts (en/nl)
+├─ Services/StateFile.cs          reading / writing the small JSON state files
 ├─ Services/StreamLimit/          feature 1: service (Jellyfin glue), enforcer (decision logic, tested), local-network classifier
-└─ Services/Welcome/              feature 2: WelcomeService (who sees it), WelcomeStore (state), WelcomeController (API + script), WebClientInjector + IndexHtmlPatcher, welcome.js,
-                                  WelcomeNativeNotifier + WelcomeMarkup (plain-text pop-up for native apps)
+├─ Services/Welcome/              feature 2: WelcomeService (who sees it), WelcomeStore (state), WelcomeController (API + script), WebClientInjector + IndexHtmlPatcher, welcome.js,
+│                                 WelcomeNativeNotifier + WelcomeMarkup (plain-text pop-up for native apps)
+├─ Services/Announcement/         feature 3: message to everyone who is online
+├─ Services/Statistics/           feature 4: counting and history
+└─ Services/Accounts/             feature 5: sharing hints, inactive accounts, password watch
 tests/                            unit tests, plus service tests against a fake ISessionManager
 scripts/                          package.sh, update-manifest.py, check-private.sh, rename.sh
 build.yaml                        plugin metadata (used for the manifest)
@@ -319,7 +324,7 @@ Touch only the new feature:
 1. `Services/<FeatureName>/` with an `IHostedService` and/or a controller (and a separately testable core where it matters).
 2. A line in `PluginServiceRegistrator.cs`: `serviceCollection.AddHostedService<...>();` (plus `AddSingleton` for shared services).
 3. Fields with their own prefix in `Configuration/PluginConfiguration.cs`.
-4. Its own `<fieldset>`, load/save functions and en/nl texts in `Configuration/configPage.html`; server-side texts in `Localization/Strings.cs`.
+4. Its own tab, load/save functions and en/nl texts in `Configuration/configPage.html`; server-side texts in `Localization/Strings.cs`.
 
 ## Renaming
 
@@ -350,7 +355,7 @@ Everything here, including the whole git history, is public. Therefore:
   (`git config user.email "<id>+<username>@users.noreply.github.com"`), enable *Keep my email addresses private* and
   *Block command line pushes that expose my email*. The check fails if the history contains any other address.
 - The plugin sends nothing to the outside world and contains no keys; settings live only on your own server. The one file it
-  touches outside its own folder is the web client's `index.html` (one marked script tag, only while the welcome message is on).
+  touches outside its own folder is the web client's `index.html` (one marked script tag, only while a feature that needs it is on: welcome message, stream limit notices or announcements).
 - **CI permissions:** `build.yml` is read-only and uses no secrets (also for pull requests from forks). Only `release.yml`
   can write, and only runs on pushes to `main` (which only you can make) or when you start it by hand. In GitHub *Settings → Actions*, require approval for workflows from forks.
 - All NuGet packages are pinned to an exact version.

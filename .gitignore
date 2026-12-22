@@ -9,3 +9,5 @@ TestResults/
 
 # Personal list of things that must NEVER be in the repo (zie scripts/check-private.sh)
 .private-denylist
+
+__pycache__/

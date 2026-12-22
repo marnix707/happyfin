@@ -107,6 +107,7 @@ public sealed class StatisticsStore
     private const int MaxNameLength = 80;
 
     private readonly object _lock = new();
+    private readonly object _writeLock = new();
     private readonly string? _path;
     private readonly Func<DateTimeOffset, DateTime> _toLocalDate;
     private Data _data = new();
@@ -120,18 +121,7 @@ public sealed class StatisticsStore
     {
         _path = path;
         _toLocalDate = toLocalDate ?? (d => d.ToLocalTime().DateTime);
-        if (path is not null && File.Exists(path))
-        {
-            try
-            {
-                _data = JsonSerializer.Deserialize<Data>(File.ReadAllText(path)) ?? new Data();
-            }
-            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-            {
-                // Corrupt or unreadable file: start empty. Only history is lost, nothing else depends on it.
-                _data = new Data();
-            }
-        }
+        _data = StateFile.Load<Data>(path);
     }
 
     /// <summary>Someone started playing something.</summary>
@@ -343,37 +333,28 @@ public sealed class StatisticsStore
     /// <summary>Writes the file if something changed since the last write.</summary>
     public void SaveIfDirty()
     {
-        string json;
-        lock (_lock)
+        // One writer at a time: otherwise an older snapshot (timer) could overwrite a newer one (reset button).
+        lock (_writeLock)
         {
-            if (!_dirty || _path is null)
-            {
-                _dirty = false;
-                return;
-            }
-
-            json = JsonSerializer.Serialize(_data);
-            _dirty = false;
-        }
-
-        try
-        {
-            var directory = Path.GetDirectoryName(_path);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, json);
-            File.Move(temp, _path!, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Not fatal: the numbers stay in memory and the next write tries again.
+            string json;
             lock (_lock)
             {
-                _dirty = true;
+                if (!_dirty || _path is null)
+                {
+                    _dirty = false;
+                    return;
+                }
+
+                json = JsonSerializer.Serialize(_data);
+                _dirty = false;
+            }
+
+            if (!StateFile.TryWrite(_path, json))
+            {
+                lock (_lock)
+                {
+                    _dirty = true;   // try again next time
+                }
             }
         }
     }

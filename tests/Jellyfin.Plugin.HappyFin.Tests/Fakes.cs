@@ -25,12 +25,14 @@ public class SessionManagerFake : DispatchProxy
     public List<SentCommand> Sent { get; } = [];
     public bool ThrowOnMessage { get; set; }
     public EventHandler<PlaybackProgressEventArgs>? StartHandlers { get; private set; }
+    public EventHandler<PlaybackProgressEventArgs>? ProgressHandlers { get; private set; }
     public EventHandler<PlaybackStopEventArgs>? StoppedHandlers { get; private set; }
     public EventHandler<SessionEventArgs>? ConnectedHandlers { get; private set; }
     public EventHandler<SessionEventArgs>? CapabilitiesHandlers { get; private set; }
 
     public int Subscribers =>
-        (StartHandlers?.GetInvocationList().Length ?? 0) + (StoppedHandlers?.GetInvocationList().Length ?? 0);
+        (StartHandlers?.GetInvocationList().Length ?? 0) + (StoppedHandlers?.GetInvocationList().Length ?? 0)
+        + (ProgressHandlers?.GetInvocationList().Length ?? 0);
 
     public static (ISessionManager Manager, SessionManagerFake Fake) Create()
     {
@@ -64,6 +66,9 @@ public class SessionManagerFake : DispatchProxy
     public void RaisePlaybackStart(SessionInfo session) =>
         StartHandlers?.Invoke(this, new PlaybackProgressEventArgs { Session = session });
 
+    public void RaisePlaybackProgress(SessionInfo session, bool paused = false) =>
+        ProgressHandlers?.Invoke(this, new PlaybackProgressEventArgs { Session = session, IsPaused = paused });
+
     public void RaisePlaybackStopped(SessionInfo session) =>
         StoppedHandlers?.Invoke(this, new PlaybackStopEventArgs { Session = session });
 
@@ -95,6 +100,12 @@ public class SessionManagerFake : DispatchProxy
                 return null;
             case "remove_PlaybackStart":
                 StartHandlers -= (EventHandler<PlaybackProgressEventArgs>)args![0]!;
+                return null;
+            case "add_PlaybackProgress":
+                ProgressHandlers += (EventHandler<PlaybackProgressEventArgs>)args![0]!;
+                return null;
+            case "remove_PlaybackProgress":
+                ProgressHandlers -= (EventHandler<PlaybackProgressEventArgs>)args![0]!;
                 return null;
             case "add_CapabilitiesChanged":
                 CapabilitiesHandlers += (EventHandler<SessionEventArgs>)args![0]!;

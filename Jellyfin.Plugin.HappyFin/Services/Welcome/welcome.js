@@ -24,6 +24,8 @@
     var checkedFor = null;   // user id we already asked the server about
     var failures = 0;
     var noticeFailures = 0;
+    var skipped = 0;           // rounds skipped while the server does not answer
+    var waiting = null;        // a notice that arrived while another screen was open (the server hands it over only once)
     var overlay = null;
 
     // ---------------------------------------------------------------- styling
@@ -299,6 +301,9 @@
 
     function show(content, persist) {
         if (overlay) {
+            if (!persist) {
+                waiting = content;
+            }
             return;
         }
         ensureStyle();
@@ -394,6 +399,11 @@
                     previousFocus.focus();
                 }
             } catch (ignore) { /* element is gone */ }
+            if (waiting) {
+                var next = waiting;
+                waiting = null;
+                show(next, false);
+            }
         }
 
         // The overlay owns the keyboard / remote while it is open: nothing may leak to the app behind it.
@@ -485,7 +495,7 @@
             return;
         }
         var userId = c.getCurrentUserId();
-        if (userId === checkedFor || failures >= 5 || isPlayingVideo()) {
+        if (userId === checkedFor || isPlayingVideo() || backingOff(failures)) {
             return;
         }
         checkedFor = userId;
@@ -502,12 +512,22 @@
         request.then(function (data) {
             failures = 0;
             if (data && data.show) {
-                show({ title: data.title, text: data.text, button: data.button }, true);
+                if (overlay) {
+                    checkedFor = null;   // another screen is open: ask again after it is closed
+                } else {
+                    show({ title: data.title, text: data.text, button: data.button }, true);
+                }
             }
         }, function () {
             checkedFor = null;
             failures++;
         });
+    }
+
+    // After 5 failures in a row (server restarting, connection gone) ask much less often, but never stop: an open tab
+    // must pick up messages again once the server is back.
+    function backingOff(count) {
+        return count >= 5 && (++skipped % 20) !== 0;
     }
 
     // Asked every few seconds. Two jobs: (1) tells the server "this device can show the styled screen", so it does not send
@@ -517,7 +537,7 @@
             return;   // the notice is only fetched when it can be shown (it is handed over once)
         }
         var c = client();
-        if (!c || noticeFailures >= 5) {
+        if (!c || backingOff(noticeFailures)) {
             return;
         }
         var request;

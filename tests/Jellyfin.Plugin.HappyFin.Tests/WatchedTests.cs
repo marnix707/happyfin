@@ -19,6 +19,7 @@ public class WatchedTests
         public StatisticsService Service { get; set; } = null!;
         public required StatisticsStore Store { get; init; }
         public required SessionInfo Session { get; init; }
+        public required SessionManagerFake Fake { get; init; }
         public required PluginConfiguration Config { get; init; }
         public DateTimeOffset Now { get; set; } = T0;
         public Func<DateTimeOffset> Clock => () => Now;
@@ -46,7 +47,7 @@ public class WatchedTests
         var config = new PluginConfiguration { StatisticsEnabled = true };
         tweak?.Invoke(config);
         var store = new StatisticsStore(null, d => d.UtcDateTime);
-        var full = new Rig { Store = store, Session = session, Config = config, Now = T0 };
+        var full = new Rig { Store = store, Session = session, Fake = fake, Config = config, Now = T0 };
         var service = new StatisticsService(manager, new ListLogger<StatisticsService>(), store, () => config, () => 1, full.Clock);
         full.Service = service;
         service.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -83,6 +84,42 @@ public class WatchedTests
         Assert.Equal((1, 0), r.Today());
         r.Session.PlayState.IsPaused = false;
         r.Advance(30);
+        Assert.Equal((1, 1), r.Today());
+    }
+
+    [Fact]
+    public void Stopping_between_two_measurements_still_counts_the_last_seconds()
+    {
+        var r = Build();
+        r.Now = r.Now.AddSeconds(35);   // no timer round in between
+        r.Fake.RaisePlaybackStopped(r.Session);
+        Assert.Equal((1, 1), r.Today());
+    }
+
+    [Fact]
+    public void Many_events_in_quick_succession_do_not_lose_watching_time()
+    {
+        var r = Build();
+        for (var i = 0; i < 21; i++)
+        {
+            r.Now = r.Now.AddMilliseconds(1500);
+            r.Fake.RaisePlaybackProgress(r.Session);
+        }
+
+        Assert.Equal((1, 1), r.Today());   // 31.5 s
+    }
+
+    [Fact]
+    public void Progress_events_tell_exactly_when_it_was_paused()
+    {
+        var r = Build();
+        r.Now = r.Now.AddSeconds(20);
+        r.Fake.RaisePlaybackProgress(r.Session, paused: true);    // 20 s watched
+        r.Now = r.Now.AddSeconds(60);
+        r.Fake.RaisePlaybackProgress(r.Session, paused: false);   // the pause does not count
+        Assert.Equal((1, 0), r.Today());
+        r.Now = r.Now.AddSeconds(11);
+        r.Fake.RaisePlaybackStopped(r.Session);                   // 31 s watched
         Assert.Equal((1, 1), r.Today());
     }
 

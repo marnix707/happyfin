@@ -61,7 +61,7 @@ public sealed class AnnouncementService
         ArgumentNullException.ThrowIfNull(request);
         error = string.Empty;
 
-        if (!Enum.TryParse<AnnouncementKind>(request.Kind, ignoreCase: true, out var kind))
+        if (!Enum.TryParse<AnnouncementKind>(request.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind))
         {
             error = "Unknown kind.";
             return null;
