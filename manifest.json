@@ -2,11 +2,19 @@
   {
     "guid": "26d9cb8d-d7a1-4fdf-9d61-719c87574950",
     "name": "HappyFin",
-    "description": "One plugin with one settings page where every feature has its own section. Features: a maximum of simultaneous streams from outside (works behind a reverse proxy such as Pangolin), a welcome message, server announcements, statistics and account checks. English and Dutch.",
+    "description": "One plugin with one settings page where every feature has its own section. Features: a maximum of simultaneous streams from outside (works behind a reverse proxy such as Pangolin), a welcome message, server announcements, statistics, account checks and access for a limited time with a per-user streaming limit. English and Dutch.",
     "overview": "Home features for your own Jellyfin server in one plugin.",
     "owner": "marnix707",
     "category": "General",
     "versions": [
+      {
+        "version": "0.1.1.13",
+        "changelog": "Subscriptions: access until a date, and a streaming limit per user",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.13/HappyFin_0.1.1.13.zip",
+        "checksum": "b6dfb1bd494b79b7be1f10182a145420",
+        "timestamp": "2026-12-22T21:35:31Z"
+      },
       {
         "version": "0.1.1.12",
         "changelog": "Fixes from a full code review: password watch, \"watched\" counting and more",
