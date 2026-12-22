@@ -301,6 +301,9 @@ connections from **outside**, so Jellyfin must see the viewer's real address (be
 Dashboard → Networking → Known proxies). Jellyfin transcodes to stay under the limit, so the user needs permission to
 transcode and your server needs the power for it. A change counts from the next time something is started.
 
+**Good to know.** The settings tabs are split into sections. Under *Accounts → Passwords*, **Already changed** marks an
+account whose password was changed before HappyFin started watching; it is then never removed for that.
+
 ## Building
 
 Requires the **.NET 10 SDK**.

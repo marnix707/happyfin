@@ -106,6 +106,15 @@
     #HappyFinConfigPage .hf-gb-tip { position: absolute; z-index: 3; pointer-events: none; padding: .5em .7em; border-radius: 8px; font-size: .85em;
         background: rgba(16,16,16,.95); color: #fff; border: 1px solid rgba(255,255,255,.25); white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
     #HappyFinConfigPage .hf-gb-tip i { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .4em; }
+    #HappyFinConfigPage .hf-subnav { display: flex; flex-wrap: wrap; gap: .4em; padding: .8em 1.3em; border-top: 1px solid var(--hf-line); }
+    #HappyFinConfigPage .hf-subnav button { font: inherit; font-weight: 600; color: inherit; cursor: pointer; padding: .4em 1em;
+        border-radius: 999px; border: 1px solid var(--hf-line); background: transparent; }
+    #HappyFinConfigPage .hf-subnav button:hover, #HappyFinConfigPage .hf-subnav button:focus-visible { border-color: var(--hf-accent); }
+    #HappyFinConfigPage .hf-subnav button.active { background: var(--hf-accent); border-color: var(--hf-accent); color: #04121a; }
+    #HappyFinConfigPage .hf-group[hidden] { display: none; }
+    #HappyFinConfigPage .hf-mini { font: inherit; font-size: .85em; color: inherit; cursor: pointer; padding: .25em .8em; margin-left: .8em;
+        flex: none; border-radius: 8px; border: 1px solid var(--hf-line); background: rgba(128,128,128,.12); }
+    #HappyFinConfigPage .hf-mini:hover, #HappyFinConfigPage .hf-mini:focus-visible { border-color: var(--hf-accent); }
     #HappyFinConfigPage .hf-sub { border: 1px solid var(--hf-line); border-radius: 12px; padding: .8em 1em; margin: 0 0 .7em; }
     #HappyFinConfigPage .hf-sub-head { display: flex; flex-wrap: wrap; align-items: center; gap: .7em; margin-bottom: .6em; }
     #HappyFinConfigPage .hf-sub-head strong { font-size: 1.05em; overflow-wrap: anywhere; flex: 1; min-width: 8em; }
@@ -122,7 +131,7 @@
         #HappyFinConfigPage .hf-gb { grid-template-columns: minmax(0, 1fr); }
         #HappyFinConfigPage .hf-sub-line .lbl { min-width: 100%; }
         #HappyFinConfigPage .hf-layout { flex-direction: column; gap: 1em; }
-        #HappyFinConfigPage .hf-nav { position: static; flex: none; width: 100%; flex-direction: row; overflow-x: auto; }
+        #HappyFinConfigPage .hf-nav { position: static; flex: none; width: 100%; flex-direction: row; flex-wrap: wrap; }
         #HappyFinConfigPage .hf-nav button { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
         #HappyFinConfigPage .hf-nav button.active { border-bottom-color: var(--hf-accent); }
     }
@@ -222,13 +231,13 @@
                         <span id="StreamLimitPill" class="hf-pill"></span>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.live" class="hf-group">
                         <h4 data-i18n="grp.live"></h4>
                         <div id="StreamLimitLive" class="hf-live"></div>
                         <div class="fieldDescription" style="margin-top:.6em" data-i18n="live.help"></div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.limit" class="hf-group">
                         <h4 data-i18n="grp.switch"></h4>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -247,7 +256,7 @@
                         <div id="StreamLimitModeHint" class="hf-callout hf-mode"></div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.limit" class="hf-group">
                         <h4 data-i18n="grp.limit"></h4>
                         <div class="inputContainer">
                             <label class="inputLabeled inputLabel" for="StreamLimitMaxExternalStreams" data-i18n="sl.max"></label>
@@ -256,7 +265,7 @@
                         </div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.networks" class="hf-group">
                         <h4 data-i18n="grp.networks"></h4>
                         <div class="hf-callout" data-i18n="sl.proxy"></div>
                         <div class="inputContainer">
@@ -271,7 +280,7 @@
                         </div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.message" class="hf-group">
                         <h4 data-i18n="grp.message"></h4>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -483,7 +492,7 @@
                         <span id="StatsPill" class="hf-pill"></span>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.graph" class="hf-group">
                         <h4 data-i18n="st.grp.now"></h4>
                         <div class="hf-stats">
                             <div class="hf-stat"><div class="num" id="StUsers">-</div><div class="lbl" data-i18n="st.users"></div></div>
@@ -494,7 +503,7 @@
                         <div id="StSince" class="fieldDescription" style="margin-top:.8em"></div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.graph" class="hf-group">
                         <h4 data-i18n="st.grp.graph"></h4>
                         <div class="fieldDescription" data-i18n="st.graph.help"></div>
                         <div class="hf-gb-bar" style="margin-top:.8em">
@@ -509,7 +518,7 @@
                         <div id="GbCharts"></div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.month" class="hf-group">
                         <h4 data-i18n="st.grp.month"></h4>
                         <div id="StMonth" class="hf-callout"></div>
                         <div class="hf-two">
@@ -518,7 +527,7 @@
                         </div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.settings" class="hf-group">
                         <h4 data-i18n="st.grp.settings"></h4>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -560,7 +569,7 @@
                         <span id="AccountsPill" class="hf-pill"></span>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.sharing" class="hf-group">
                         <h4 data-i18n="ac.grp.sharing"></h4>
                         <div class="fieldDescription" data-i18n="ac.sharing.help"></div>
                         <div id="AcProxy" class="hf-callout" hidden data-i18n="ac.proxy"></div>
@@ -572,14 +581,14 @@
                         </div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.inactive" class="hf-group">
                         <h4 data-i18n="ac.grp.inactive"></h4>
                         <div id="AcInactiveHelp" class="fieldDescription"></div>
                         <div id="AcInactive" class="hf-rank" style="margin-top:.8em"></div>
                         <div class="fieldDescription" style="margin-top:.8em" data-i18n="ac.inactive.where"></div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.password" class="hf-group">
                         <h4 data-i18n="pw.grp"></h4>
                         <div class="fieldDescription" data-i18n="pw.help"></div>
                         <div class="selectContainer" style="margin-top:.8em">
@@ -610,13 +619,14 @@
                             <div class="fieldDescription" data-i18n="pw.ignore.help"></div>
                         </div>
                         <div id="PwTooMany" class="hf-callout" hidden data-i18n="pw.toomany"></div>
+                        <div class="fieldDescription" data-i18n="pw.mark.help"></div>
                         <div id="PwRows" class="hf-rank" style="margin-top:.8em"></div>
                         <div class="hf-chart-title" style="margin-top:1.2em" data-i18n="pw.audit"></div>
                         <div id="PwAudit" class="hf-rank"></div>
                         <div class="hf-callout" style="margin-top:1em" data-i18n="pw.privacy"></div>
                     </div>
 
-                    <div class="hf-group">
+                    <div data-sub="sub.settings" class="hf-group">
                         <h4 data-i18n="ac.grp.settings"></h4>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -656,7 +666,7 @@
                         <div class="hf-grow"><h3 data-i18n="su.title"></h3><p data-i18n="su.intro"></p></div>
                         <span id="SubsPill" class="hf-pill"></span>
                     </div>
-                    <div class="hf-group">
+                    <div data-sub="sub.accounts" class="hf-group">
                         <h4 data-i18n="su.grp.accounts"></h4>
                         <div class="fieldDescription" data-i18n="su.accounts.help"></div>
                         <div id="SuResult" class="fieldDescription" role="status" style="margin:.5em 0"></div>
@@ -664,7 +674,7 @@
                         <div class="hf-callout" style="margin-top:1em" data-i18n="su.mbps.help"></div>
                         <datalist id="SuMbpsList"><option value="4"></option><option value="8"></option><option value="10"></option><option value="20"></option><option value="40"></option></datalist>
                     </div>
-                    <div class="hf-group">
+                    <div data-sub="sub.settings" class="hf-group">
                         <h4 data-i18n="ac.grp.settings"></h4>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -902,6 +912,19 @@
                     'su.msg.help': 'Empty = built-in text in the viewer’s language. <code>{date}</code> becomes the end date. Formatting as in the welcome message.',
                     'ov.live.suended': 'Access ended: {names}.',
                     'ov.live.susoon': 'Access ends within 7 days: {names}.',
+                    'sub.live': 'Now',
+                    'sub.limit': 'Limit',
+                    'sub.networks': 'Networks',
+                    'sub.message': 'Message',
+                    'sub.graph': 'Graph',
+                    'sub.month': 'Last 30 days',
+                    'sub.settings': 'Settings',
+                    'sub.sharing': 'Sharing',
+                    'sub.inactive': 'Inactive',
+                    'sub.password': 'Passwords',
+                    'sub.accounts': 'Accounts',
+                    'pw.mark': 'Already changed',
+                    'pw.mark.help': 'Press \u201cAlready changed\u201d for accounts you know changed their password before; they are then never removed.',
                     'save.err': 'Saving failed. Check the connection and try again.',
                     'ov.live.err': 'Could not load everything.',
                     'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
@@ -1200,6 +1223,19 @@
                     'su.msg.help': 'Leeg = ingebouwde tekst in de taal van de kijker. <code>{date}</code> wordt de einddatum. Opmaak zoals in het welkomstbericht.',
                     'ov.live.suended': 'Toegang verlopen: {names}.',
                     'ov.live.susoon': 'Toegang stopt binnen 7 dagen: {names}.',
+                    'sub.live': 'Nu',
+                    'sub.limit': 'Limiet',
+                    'sub.networks': 'Netwerken',
+                    'sub.message': 'Bericht',
+                    'sub.graph': 'Grafiek',
+                    'sub.month': 'Laatste 30 dagen',
+                    'sub.settings': 'Instellingen',
+                    'sub.sharing': 'Delen',
+                    'sub.inactive': 'Inactief',
+                    'sub.password': 'Wachtwoorden',
+                    'sub.accounts': 'Accounts',
+                    'pw.mark': 'Al gewijzigd',
+                    'pw.mark.help': 'Klik op \u201cAl gewijzigd\u201d bij accounts waarvan je weet dat het wachtwoord eerder al is aangepast; die worden dan nooit verwijderd.',
                     'save.err': 'Opslaan is mislukt. Controleer de verbinding en probeer het opnieuw.',
                     'ov.live.err': 'Niet alles kon worden geladen.',
                     'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
@@ -1992,7 +2028,7 @@
                         var badges = [];
                         if (r.admin) { badges.push({ cls: 'ext', text: t('ac.admin') }); }
                         if (r.disabled) { badges.push({ cls: '', text: t('ac.disabled') }); }
-                        var when = r.daysAgo === null ? t('ac.never') : t('ac.days.ago').replace('{n}', r.daysAgo);
+                        var when = r.daysAgo == null ? t('ac.never') : t('ac.days.ago').replace('{n}', r.daysAgo);
                         if (r.lastActive) { when += ' \u00b7 ' + new Date(r.lastActive).toLocaleDateString(); }
                         acRow(inv, r.user, badges, when);
                     });
@@ -2028,6 +2064,15 @@
                         else if (r.state === 'due') { label = t('pw.state.due'); cls = 'dry'; }
                         else { label = t('pw.state.exempt') + ': ' + t('pw.reason.' + r.reason); cls = ''; }
                         pwRow(box, r.user, label, cls, t('pw.since').replace('{date}', new Date(r.firstSeen).toLocaleDateString()));
+                        if (r.state === 'waiting' || r.state === 'due' || r.reason === 'existing') {
+                            var mark = document.createElement('button');
+                            mark.type = 'button'; mark.className = 'hf-mini'; mark.textContent = t('pw.mark');
+                            mark.addEventListener('click', function () {
+                                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HappyFin/Accounts/Passwords/' + r.id + '/Changed') })
+                                    .then(refreshPasswords, function () { mark.textContent = t('save.err'); });
+                            });
+                            box.lastElementChild.appendChild(mark);
+                        }
                     });
                     var ab = $('PwAudit'); ab.textContent = '';
                     if (!p.audit.length) { var no = document.createElement('div'); no.className = 'fieldDescription'; no.textContent = t('pw.audit.none'); ab.appendChild(no); }
@@ -2202,6 +2247,33 @@
                     }
                 });
             }
+
+            // ---------- Sub sections inside a tab: groups with the same data-sub are shown together ----------
+            page.querySelectorAll('[data-panel]').forEach(function (panel) {
+                var groups = panel.querySelectorAll('.hf-group[data-sub]');
+                if (!groups.length) { return; }
+                var bar = document.createElement('div'); bar.className = 'hf-subnav';
+                var show = function (key) {
+                    groups.forEach(function (g) { g.hidden = g.getAttribute('data-sub') !== key; });
+                    bar.querySelectorAll('button').forEach(function (b) {
+                        var on = b.getAttribute('data-show') === key;
+                        b.className = on ? 'active' : '';
+                        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    });
+                };
+                var seen = {};
+                groups.forEach(function (g) {
+                    var key = g.getAttribute('data-sub');
+                    if (seen[key]) { return; }
+                    seen[key] = true;
+                    var b = document.createElement('button'); b.type = 'button';   // type=button: never submits the form
+                    b.setAttribute('data-show', key); b.setAttribute('data-i18n', key);
+                    b.addEventListener('click', function () { show(key); });
+                    bar.appendChild(b);
+                });
+                groups[0].parentNode.insertBefore(bar, groups[0]);
+                show(groups[0].getAttribute('data-sub'));
+            });
 
             // ---------- Navigation (tabs) ----------
             function showTab(name) {

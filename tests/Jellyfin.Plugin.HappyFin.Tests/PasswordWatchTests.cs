@@ -302,13 +302,33 @@ public class PasswordWatchTests : IDisposable
         var options = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = null };
         var dto = new PasswordDto("report", 14, false, [new PasswordRow("u", "waiting", null, "2026-03-01T12:00:00Z", 3)], [new PasswordAudit("x", "2026-03-01T12:00:00Z", true)]);
         Assert.Equal(
-            "{\"mode\":\"report\",\"days\":14,\"tooMany\":false,\"rows\":[{\"user\":\"u\",\"state\":\"waiting\",\"reason\":null,\"firstSeen\":\"2026-03-01T12:00:00Z\",\"daysLeft\":3}],\"audit\":[{\"user\":\"x\",\"at\":\"2026-03-01T12:00:00Z\",\"deleted\":true}]}",
+            "{\"mode\":\"report\",\"days\":14,\"tooMany\":false,\"rows\":[{\"user\":\"u\",\"state\":\"waiting\",\"reason\":null,\"firstSeen\":\"2026-03-01T12:00:00Z\",\"daysLeft\":3,\"id\":\"00000000-0000-0000-0000-000000000000\"}],\"audit\":[{\"user\":\"x\",\"at\":\"2026-03-01T12:00:00Z\",\"deleted\":true}]}",
             System.Text.Json.JsonSerializer.Serialize(dto, options));
         var page = new StreamReader(typeof(PasswordDto).Assembly
             .GetManifestResourceStream("Jellyfin.Plugin.HappyFin.Configuration.configPage.html")!).ReadToEnd();
-        foreach (var name in new[] { "p.mode", "p.tooMany", "p.rows", "p.audit", "r.state", "r.reason", "r.daysLeft", "r.firstSeen", "a.deleted", "a.at", "a.user", "PasswordWatchMode", "PasswordWatchDays", "PasswordWatchIncludeExisting", "PasswordWatchIgnoreUsers" })
+        foreach (var name in new[] { "p.mode", "p.tooMany", "p.rows", "p.audit", "r.id", "r.state", "r.reason", "r.daysLeft", "r.firstSeen", "a.deleted", "a.at", "a.user", "PasswordWatchMode", "PasswordWatchDays", "PasswordWatchIncludeExisting", "PasswordWatchIgnoreUsers" })
         {
             Assert.Contains(name, page);
         }
+    }
+
+    [Fact]
+    public async Task An_account_marked_as_already_changed_is_never_deleted()
+    {
+        _users.Add(U("old"));
+        var s = Build();
+        await s.TickAsync();
+        var fresh = U("fresh");
+        _users.Add(fresh);
+        await s.TickAsync();
+
+        Assert.True(s.MarkChanged(fresh.Id));
+        Assert.False(s.MarkChanged(Guid.NewGuid()));
+        _now = T0.AddDays(100);
+        await s.TickAsync();
+
+        Assert.Empty(_deleted);
+        var row = s.GetSnapshot().Rows.Single(r => r.User == "fresh");
+        Assert.Equal(("changed", fresh.Id), (row.State, row.Id));
     }
 }

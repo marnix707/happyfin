@@ -25,8 +25,8 @@ public sealed record PasswordRow(
     [property: JsonPropertyName("firstSeen")] string FirstSeen,
     [property: JsonPropertyName("daysLeft")] int? DaysLeft)
 {
-    /// <summary>The account. Only used inside the plugin (not sent to the page).</summary>
-    [JsonIgnore]
+    /// <summary>The account.</summary>
+    [JsonPropertyName("id")]
     public Guid Id { get; init; }
 }
 
@@ -155,6 +155,22 @@ public sealed class PasswordWatchStore
             _data.Initialized = false;
             _data.ExistingSince = null;
             _dirty = true;
+        }
+    }
+
+    /// <summary>The admin knows this password was changed (before the plugin could see it). Permanent.</summary>
+    public bool MarkChanged(Guid userId, DateTimeOffset now)
+    {
+        lock (_lock)
+        {
+            if (!_data.Users.TryGetValue(userId.ToString("N"), out var r))
+            {
+                return false;
+            }
+
+            r.ChangedAt ??= now;
+            _dirty = true;
+            return true;
         }
     }
 
@@ -369,6 +385,19 @@ public sealed class PasswordWatchService : BackgroundService
         _readUsers = readUsers;
         _delete = delete;
         _now = now;
+    }
+
+    /// <summary>Marks an account as "password already changed"; it is then never deleted. False = unknown account.</summary>
+    public bool MarkChanged(Guid userId)
+    {
+        if (!_store.MarkChanged(userId, _now()))
+        {
+            return false;
+        }
+
+        _store.SaveIfDirty();
+        _logger.LogInformation("Password watch: account {UserId} marked as already changed by an admin.", userId);
+        return true;
     }
 
     /// <summary>The report for the settings page.</summary>

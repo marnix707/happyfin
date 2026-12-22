@@ -39,6 +39,10 @@ public class AccountsController : ControllerBase
         return _passwords.GetSnapshot();
     }
 
+    /// <summary>The admin knows this account already changed its password: never delete it for that.</summary>
+    [HttpPost("Passwords/{userId:guid}/Changed")]
+    public ActionResult MarkPasswordChanged([FromRoute] Guid userId) => _passwords.MarkChanged(userId) ? NoContent() : NotFound();
+
     /// <summary>Deletes the remembered addresses (the sharing history starts again).</summary>
     [HttpDelete("Sharing")]
     public ActionResult ResetSharing()
