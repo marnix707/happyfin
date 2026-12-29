@@ -2534,11 +2534,12 @@
             function showVersion() {
                 try {
                     ApiClient.getJSON(ApiClient.getUrl('Plugins')).then(function (list) {
-                        for (var i = 0; i < list.length; i++) {
-                            if ((list[i].Id || '').toLowerCase().replace(/-/g, '') === pluginId.replace(/-/g, '')) {
-                                $('HappyFinVersion').textContent = 'v' + list[i].Version;
-                                $('HappyFinVersion').hidden = false;
-                            }
+                        // After an update Jellyfin lists old and new until the restart: show the one that is really running.
+                        var mine = list.filter(function (x) { return (x.Id || '').toLowerCase().replace(/-/g, '') === pluginId.replace(/-/g, ''); });
+                        var running = mine.filter(function (x) { return x.Status === 'Active'; })[0] || mine[0];
+                        if (running) {
+                            $('HappyFinVersion').textContent = 'v' + running.Version;
+                            $('HappyFinVersion').hidden = false;
                         }
                     }, function () {});
                 } catch (e) { }

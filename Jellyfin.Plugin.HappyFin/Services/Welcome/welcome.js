@@ -759,6 +759,20 @@
         close.focus();
     }
 
+    function remember(userId, data) {
+        try {
+            window.localStorage.setItem('happyfin-goal-' + userId, JSON.stringify(data));
+        } catch (ignore) { /* private window or full: only the head start is lost */ }
+    }
+
+    function remembered(userId) {
+        try {
+            return JSON.parse(window.localStorage.getItem('happyfin-goal-' + userId));
+        } catch (ignore) {
+            return null;
+        }
+    }
+
     function checkGoal() {
         var c = client();
         if (!c) {
@@ -776,10 +790,16 @@
             }
             donateUser = c.getCurrentUserId();
             donateAge = 0;
+            if (!donate) {
+                donate = remembered(donateUser);   // draw at once with the last known state, then refresh
+                placePill();
+                placeDiamond();
+            }
             try {
                 c.ajax({ type: 'GET', url: c.getUrl(DONATE_ENDPOINT, { lang: language() }), dataType: 'json' }).then(function (data) {
                     var changed = JSON.stringify(data) !== JSON.stringify(donate);
                     donate = data;
+                    remember(donateUser, data);
                     if (changed) {
                         removePill();
                     }
@@ -815,8 +835,27 @@
         }
     };
 
+    // The app is often not logged in yet, or has no top bar yet, when this script starts. Look often (cheap, no server
+    // calls) and ask the server the moment a user is there.
+    var seenUser = null;
+    function quick() {
+        var c = client();
+        var userId = c ? c.getCurrentUserId() : null;
+        if (userId !== seenUser) {
+            seenUser = userId;
+            if (userId) {
+                check();
+                checkGoal();
+            }
+        } else if (userId) {
+            placePill();
+            placeDiamond();
+        }
+    }
+
+    setInterval(quick, 200);
     setInterval(check, 2000);
     setInterval(checkNotice, 3000);
-    setTimeout(check, 500);
+    setTimeout(quick, 0);
     setInterval(checkGoal, 2000);
 })();
