@@ -1,6 +1,7 @@
 using Jellyfin.Plugin.HappyFin.Services.Accounts;
 using Jellyfin.Plugin.HappyFin.Services.Announcement;
 using Jellyfin.Plugin.HappyFin.Services.Bandwidth;
+using Jellyfin.Plugin.HappyFin.Services.Donate;
 using Jellyfin.Plugin.HappyFin.Services.Statistics;
 using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 using Jellyfin.Plugin.HappyFin.Services.Subscriptions;
@@ -52,6 +53,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<BandwidthService>();
         serviceCollection.AddSingleton<BandwidthFilter>();
         serviceCollection.Configure<MvcOptions>(options => options.Filters.AddService<BandwidthFilter>());
+
+        // Savings goal with a progress bar in the web client
+        serviceCollection.AddSingleton<DonateService>();
 
         // Next features go here (each its own service in Services/<Name>/).
     }

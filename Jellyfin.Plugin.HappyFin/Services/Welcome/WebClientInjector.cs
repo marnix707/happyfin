@@ -62,7 +62,8 @@ public sealed class WebClientInjector : IHostedService
                     && (WelcomeModes.Of(plugin.Configuration) != WelcomeMode.Off
                         || (plugin.Configuration.StreamLimitEnabled && plugin.Configuration.StreamLimitNotifyViewer)
                         || plugin.Configuration.AnnouncementsEnabled
-                        || plugin.Configuration.SubscriptionsEnabled);
+                        || plugin.Configuration.SubscriptionsEnabled
+                        || plugin.Configuration.DonateEnabled);
                 var path = Path.Combine(_paths.WebPath, "index.html");
                 if (!File.Exists(path))
                 {

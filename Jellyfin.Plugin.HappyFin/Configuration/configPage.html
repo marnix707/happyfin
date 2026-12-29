@@ -154,6 +154,7 @@
                     <button type="button" data-tab="stats"><span class="material-icons" aria-hidden="true">insights</span><span data-i18n="st.title"></span></button>
                     <button type="button" data-tab="accounts"><span class="material-icons" aria-hidden="true">manage_accounts</span><span data-i18n="ac.title"></span></button>
                     <button type="button" data-tab="subs"><span class="material-icons" aria-hidden="true">event_available</span><span data-i18n="su.title"></span></button>
+                    <button type="button" data-tab="donate"><span class="material-icons" aria-hidden="true">savings</span><span data-i18n="dn.title"></span></button>
                 </nav>
 
                 <div class="hf-main">
@@ -743,6 +744,64 @@
                   </div>
                 </section>
 
+                <!-- Savings goal: the gifts are saved at once, the settings need Save. -->
+                <section data-panel="donate" id="section-donate" hidden>
+                  <div class="hf-card">
+                    <div class="hf-card-head">
+                        <span class="material-icons" aria-hidden="true">savings</span>
+                        <div class="hf-grow"><h3 data-i18n="dn.title"></h3><p data-i18n="dn.intro"></p></div>
+                        <span id="DnPill" class="hf-pill"></span>
+                    </div>
+                    <div data-sub="sub.gifts" class="hf-group">
+                        <h4 data-i18n="sub.gifts"></h4>
+                        <div class="fieldDescription" data-i18n="dn.gifts.help"></div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="DnAmount" data-i18n="dn.amount"></label>
+                            <input id="DnAmount" type="number" is="emby-input" step="0.01" />
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="DnName" data-i18n="dn.name"></label>
+                            <input id="DnName" type="text" is="emby-input" maxlength="40" />
+                        </div>
+                        <button id="DnAdd" type="button" is="emby-button" class="raised"><span data-i18n="dn.add"></span></button>
+                        <div id="DnResult" class="fieldDescription" role="status"></div>
+                        <div id="DnRows" class="hf-rank"></div>
+                    </div>
+                    <div data-sub="sub.settings" class="hf-group">
+                        <h4 data-i18n="sub.settings"></h4>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input id="DonateEnabled" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="dn.enabled"></span>
+                            </label>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="DonateGoalEuro" data-i18n="dn.goal"></label>
+                            <input id="DonateGoalEuro" type="number" is="emby-input" min="1" step="0.01" />
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="DonateUrl" data-i18n="dn.url"></label>
+                            <input id="DonateUrl" type="url" is="emby-input" maxlength="300" />
+                            <div class="fieldDescription" data-i18n="dn.url.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="DonateTitle" data-i18n="dn.name.title"></label>
+                            <input id="DonateTitle" type="text" is="emby-input" maxlength="60" />
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="DonateText" data-i18n="dn.text"></label>
+                            <textarea id="DonateText" class="emby-textarea" rows="4" maxlength="600" style="width:100%;box-sizing:border-box"></textarea>
+                        </div>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input id="DonateShowNames" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="dn.names"></span>
+                            </label>
+                        </div>
+                    </div>
+                  </div>
+                </section>
+
                 <!-- Next features go here as their own <section data-panel="..."> (plus a nav button and an overview tile). -->
 
                 <div class="hf-savebar">
@@ -973,6 +1032,23 @@
                     'bw.full.refuse': 'Do not start, say it is full',
                     'bw.now': 'In use now: {used} of {total} Mbps',
                     'bw.off': 'Sharing is off (or not saved yet).',
+                    'sub.gifts': 'Gifts',
+                    'dn.title': 'Savings goal',
+                    'dn.intro': 'A progress bar in the top bar of Jellyfin with a donate button. No money goes through HappyFin: the button opens your own payment link and you note here what came in.',
+                    'dn.gifts.help': 'Saved <strong>at once</strong>. A negative amount corrects a mistake or books a purchase.',
+                    'dn.amount': 'Amount (euro)',
+                    'dn.name': 'Name (optional)',
+                    'dn.add': 'Add',
+                    'dn.remove': 'Remove',
+                    'dn.anon': 'anonymous',
+                    'dn.need': 'Fill in an amount first.',
+                    'dn.enabled': 'Show the savings goal to all users',
+                    'dn.goal': 'Goal (euro)',
+                    'dn.url': 'Payment link (https)',
+                    'dn.url.help': 'For example a bunq.me or PayPal.me link (these also get buttons for 2.50, 5 and 10 euro), or any other https link. Note that a payment link usually shows your name. Empty = only the bar.',
+                    'dn.name.title': 'Title (optional)',
+                    'dn.text': 'Explanation (optional)',
+                    'dn.names': 'Show the names of the latest givers to all users',
                     'save.err': 'Saving failed. Check the connection and try again.',
                     'ov.live.err': 'Could not load everything.',
                     'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
@@ -1298,6 +1374,23 @@
                     'bw.full.refuse': 'Niet starten, melden dat het vol is',
                     'bw.now': 'Nu in gebruik: {used} van {total} Mbps',
                     'bw.off': 'Delen staat uit (of is nog niet opgeslagen).',
+                    'sub.gifts': 'Giften',
+                    'dn.title': 'Spaardoel',
+                    'dn.intro': 'Een voortgangsbalk bovenin Jellyfin met een doneerknop. Er loopt geen geld via HappyFin: de knop opent je eigen betaallink en jij noteert hier wat binnenkomt.',
+                    'dn.gifts.help': 'Wordt <strong>meteen</strong> opgeslagen. Een negatief bedrag verbetert een fout of boekt een aankoop af.',
+                    'dn.amount': 'Bedrag (euro)',
+                    'dn.name': 'Naam (optioneel)',
+                    'dn.add': 'Toevoegen',
+                    'dn.remove': 'Verwijderen',
+                    'dn.anon': 'anoniem',
+                    'dn.need': 'Vul eerst een bedrag in.',
+                    'dn.enabled': 'Spaardoel aan alle gebruikers tonen',
+                    'dn.goal': 'Doel (euro)',
+                    'dn.url': 'Betaallink (https)',
+                    'dn.url.help': 'Bijvoorbeeld een bunq.me- of PayPal.me-link (die krijgen ook knoppen voor 2,50, 5 en 10 euro), of een andere https-link. Let op: een betaallink toont meestal je naam. Leeg = alleen de balk.',
+                    'dn.name.title': 'Titel (optioneel)',
+                    'dn.text': 'Uitleg (optioneel)',
+                    'dn.names': 'Namen van de laatste gevers aan alle gebruikers tonen',
                     'save.err': 'Opslaan is mislukt. Controleer de verbinding en probeer het opnieuw.',
                     'ov.live.err': 'Niet alles kon worden geladen.',
                     'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
@@ -1449,6 +1542,12 @@
             // ---------- Loading / saving the settings of the features (welcome has its own pair below) ----------
             function loadSettings(config) {
                 $('StreamLimitEnabled').checked = !!config.StreamLimitEnabled;
+                $('DonateEnabled').checked = !!config.DonateEnabled;
+                $('DonateGoalEuro').value = config.DonateGoalEuro === undefined ? 200 : config.DonateGoalEuro;
+                $('DonateUrl').value = config.DonateUrl || '';
+                $('DonateTitle').value = config.DonateTitle || '';
+                $('DonateText').value = config.DonateText || '';
+                $('DonateShowNames').checked = !!config.DonateShowNames;
                 $('BandwidthEnabled').checked = !!config.BandwidthEnabled;
                 $('BandwidthTotalMbps').value = config.BandwidthTotalMbps === undefined ? 45 : config.BandwidthTotalMbps;
                 $('BandwidthMaxPerStreamMbps').value = config.BandwidthMaxPerStreamMbps || 0;
@@ -1492,7 +1591,13 @@
             function saveSettings(config) {
                 var limit = parseInt($('StreamLimitMaxExternalStreams').value, 10);
                 config.StreamLimitEnabled = $('StreamLimitEnabled').checked;
-                var num = function (id, fallback, low) { var v = parseFloat(String($(id).value).replace(',', '.')); v = isNaN(v) || v < low ? fallback : Math.min(v, 2000); $(id).value = v; return v; };
+                var num = function (id, fallback, low) { var v = parseFloat(String($(id).value).replace(',', '.')); v = isNaN(v) || v < low ? fallback : Math.min(v, id === 'DonateGoalEuro' ? 1000000 : 2000); $(id).value = v; return v; };
+                config.DonateEnabled = $('DonateEnabled').checked;
+                config.DonateGoalEuro = num('DonateGoalEuro', 200, 1);
+                config.DonateUrl = $('DonateUrl').value.trim();
+                config.DonateTitle = $('DonateTitle').value;
+                config.DonateText = $('DonateText').value;
+                config.DonateShowNames = $('DonateShowNames').checked;
                 config.BandwidthEnabled = $('BandwidthEnabled').checked;
                 config.BandwidthTotalMbps = num('BandwidthTotalMbps', 45, 1);
                 config.BandwidthMaxPerStreamMbps = num('BandwidthMaxPerStreamMbps', 0, 0);
@@ -1712,6 +1817,35 @@
                 }, function () { });
             }
 
+            function refreshGifts() {
+                var fail = function () { };
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Donate', { lang: lang })).then(function (d) {
+                    $('DnPill').className = 'hf-pill' + (d.show ? ' on' : '');
+                    $('DnPill').textContent = d.show ? d.progress : t('pill.off');
+                }, fail);
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Donate/Gifts')).then(function (rows) {
+                    var box = $('DnRows'); box.textContent = '';
+                    rows.forEach(function (g) {
+                        var row = document.createElement('div'); row.className = 'hf-rank-row';
+                        var name = document.createElement('span'); name.className = 'hf-rank-name';
+                        name.textContent = '\u20ac' + g.amount + ' \u00b7 ' + (g.name || t('dn.anon'));
+                        var val = document.createElement('span'); val.className = 'hf-rank-val'; val.textContent = new Date(g.at).toLocaleDateString();
+                        var del = document.createElement('button'); del.type = 'button'; del.className = 'hf-mini'; del.textContent = t('dn.remove');
+                        del.addEventListener('click', function () {
+                            ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('HappyFin/Donate/Gifts/' + g.id) }).then(refreshGifts, function () { $('DnResult').textContent = t('save.err'); });
+                        });
+                        row.appendChild(name); row.appendChild(val); row.appendChild(del); box.appendChild(row);
+                    });
+                }, fail);
+            }
+            $('DnAdd').addEventListener('click', function () {
+                var amount = parseFloat(String($('DnAmount').value).replace(',', '.'));
+                if (!amount) { $('DnResult').textContent = t('dn.need'); return; }
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HappyFin/Donate/Gifts'), data: JSON.stringify({ amount: amount, name: $('DnName').value }), contentType: 'application/json' }).then(function () {
+                    $('DnAmount').value = ''; $('DnName').value = ''; $('DnResult').textContent = t('su.saved'); refreshGifts();
+                }, function () { $('DnResult').textContent = t('save.err'); });
+            });
+
             function refreshLive() {
                 refreshBandwidth();
                 var box = $('StreamLimitLive');
@@ -1755,7 +1889,7 @@
                 liveTimer = setInterval(function () {
                     if (!document.body.contains(page)) { stopLive(); return; }
                     if (document.hidden) { return; }
-                    refreshLive(); refreshStats(); refreshAccounts(); refreshPasswords(); refreshOverview(); refreshSubs();
+                    refreshLive(); refreshStats(); refreshAccounts(); refreshPasswords(); refreshOverview(); refreshSubs(); refreshGifts();
                 }, 5000);
                 setTimeout(refreshLive, 300);
                 refreshAnn();
@@ -2375,6 +2509,7 @@
                 if (name === 'stats') { refreshStats(); }
                 if (name === 'accounts' || name === 'overview') { refreshAccounts(); }
                 if (name === 'accounts') { refreshPasswords(); }
+                if (name === 'donate') { refreshGifts(); }
                 if (name === 'subs' || name === 'overview') { suSig = ''; refreshSubs(); }
                 if (name === 'overview') { refreshOverview(); }
             }

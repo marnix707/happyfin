@@ -50,6 +50,26 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public string StreamLimitProxyNetworks { get; set; } = "100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8";
 
+    // ----- Savings goal (donations). No money goes through the plugin. -----
+
+    /// <summary>Off by default.</summary>
+    public bool DonateEnabled { get; set; }
+
+    /// <summary>Title; empty = built-in (nl/en).</summary>
+    public string DonateTitle { get; set; } = string.Empty;
+
+    /// <summary>Explanation; empty = built-in (nl/en).</summary>
+    public string DonateText { get; set; } = string.Empty;
+
+    /// <summary>The amount saved for, in euros.</summary>
+    public decimal DonateGoalEuro { get; set; } = 200;
+
+    /// <summary>The admin's own payment link (https). Lives only in this server's settings.</summary>
+    public string DonateUrl { get; set; } = string.Empty;
+
+    /// <summary>Show the names of the latest givers to all users.</summary>
+    public bool DonateShowNames { get; set; }
+
     // ----- Shared bandwidth (dynamic bitrate for viewers outside the home network) -----
 
     /// <summary>Off by default.</summary>
