@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.16",
+        "changelog": "Stream limit: shared, dynamic speed for viewers outside the network",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.16/HappyFin_0.1.1.16.zip",
+        "checksum": "92db6ecd1f5b9283e2383b823f29c2eb",
+        "timestamp": "2026-12-29T16:58:01Z"
+      },
+      {
         "version": "0.1.1.15",
         "changelog": "Settings page: sections per tab, \"Already changed\" button, fix \"undefined days ago\"",
         "targetAbi": "12.4.0.0",
