@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.19",
+        "changelog": "Show the welcome screen and savings bar sooner; version badge shows the running version",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.19/HappyFin_0.1.1.19.zip",
+        "checksum": "9579bdf87a5714aaccdd353f0ac0730a",
+        "timestamp": "2026-12-29T18:40:16Z"
+      },
+      {
         "version": "0.1.1.18",
         "changelog": "Savings goal: ask for a Tikkie instead of payment links; givers see their gift and get a diamond",
         "targetAbi": "12.4.0.0",
