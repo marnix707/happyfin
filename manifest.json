@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.18",
+        "changelog": "Savings goal: ask for a Tikkie instead of payment links; givers see their gift and get a diamond",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.18/HappyFin_0.1.1.18.zip",
+        "checksum": "ce184275c484c6b508f72c90d798a5b9",
+        "timestamp": "2026-12-29T17:27:17Z"
+      },
+      {
         "version": "0.1.1.17",
         "changelog": "Savings goal: animated progress bar in the top bar with a donate link",
         "targetAbi": "12.4.0.0",
