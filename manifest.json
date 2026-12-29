@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.20",
+        "changelog": "Formatting toolbar on every multi-line text field; preview for the savings text",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.20/HappyFin_0.1.1.20.zip",
+        "checksum": "6fd55cd38a150a2d7ba3cf19a211931b",
+        "timestamp": "2026-12-29T18:47:26Z"
+      },
+      {
         "version": "0.1.1.19",
         "changelog": "Show the welcome screen and savings bar sooner; version badge shows the running version",
         "targetAbi": "12.4.0.0",
