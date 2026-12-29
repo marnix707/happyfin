@@ -31,9 +31,14 @@ public sealed record WatchingSnapshot(
 public class StreamLimitController : ControllerBase
 {
     private readonly StreamLimitService _service;
+    private readonly Bandwidth.BandwidthService _bandwidth;
 
     /// <summary>Created by ASP.NET.</summary>
-    public StreamLimitController(StreamLimitService service) => _service = service;
+    public StreamLimitController(StreamLimitService service, Bandwidth.BandwidthService bandwidth)
+    {
+        _service = service;
+        _bandwidth = bandwidth;
+    }
 
     /// <summary>Who is watching right now, as the plugin sees it (admins only). Handy to check IPs and the extern/lokaal decision.</summary>
     [HttpGet("Status")]
@@ -43,5 +48,15 @@ public class StreamLimitController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         return _service.GetSnapshot();
+    }
+
+    /// <summary>How much of the shared bandwidth is in use (admins only).</summary>
+    [HttpGet("Bandwidth")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [Produces(MediaTypeNames.Application.Json)]
+    public ActionResult<Bandwidth.BandwidthDto> GetBandwidth()
+    {
+        Response.Headers.CacheControl = "no-store";
+        return _bandwidth.GetSnapshot();
     }
 }

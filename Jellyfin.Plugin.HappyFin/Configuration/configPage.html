@@ -265,6 +265,40 @@
                         </div>
                     </div>
 
+                    <div data-sub="sub.bandwidth" class="hf-group">
+                        <h4 data-i18n="bw.grp"></h4>
+                        <div class="fieldDescription" data-i18n="bw.help"></div>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input id="BandwidthEnabled" type="checkbox" is="emby-checkbox" />
+                                <span data-i18n="bw.enabled"></span>
+                            </label>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="BandwidthTotalMbps" data-i18n="bw.total"></label>
+                            <input id="BandwidthTotalMbps" type="number" is="emby-input" min="1" max="2000" step="any" />
+                            <div class="fieldDescription" data-i18n="bw.total.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="BandwidthMaxPerStreamMbps" data-i18n="bw.max"></label>
+                            <input id="BandwidthMaxPerStreamMbps" type="number" is="emby-input" min="0" max="2000" step="any" />
+                            <div class="fieldDescription" data-i18n="bw.max.help"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="BandwidthMinPerStreamMbps" data-i18n="bw.min"></label>
+                            <input id="BandwidthMinPerStreamMbps" type="number" is="emby-input" min="0.5" max="2000" step="any" />
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="BandwidthWhenFull" data-i18n="bw.full"></label>
+                            <select id="BandwidthWhenFull" is="emby-select" class="emby-select-withcolor emby-select">
+                                <option value="minimum" data-i18n="bw.full.minimum"></option>
+                                <option value="refuse" data-i18n="bw.full.refuse"></option>
+                            </select>
+                        </div>
+                        <div id="BwNow" class="fieldDescription" role="status"></div>
+                        <div id="BwRows" class="hf-rank"></div>
+                    </div>
+
                     <div data-sub="sub.networks" class="hf-group">
                         <h4 data-i18n="grp.networks"></h4>
                         <div class="hf-callout" data-i18n="sl.proxy"></div>
@@ -925,6 +959,20 @@
                     'sub.accounts': 'Accounts',
                     'pw.mark': 'Already changed',
                     'pw.mark.help': 'Press \u201cAlready changed\u201d for accounts you know changed their password before; they are then never removed.',
+                    'sub.bandwidth': 'Shared speed',
+                    'bw.grp': 'Shared speed for viewers outside',
+                    'bw.help': 'A new stream gets what the running streams leave of the total. The speed is set when playback <strong>starts</strong>; running streams do not change. Viewers at home do not count. A file that does not fit is converted by Jellyfin (costs server power). The per-user limit still counts: the lowest wins.',
+                    'bw.enabled': 'Share the speed',
+                    'bw.total': 'Total (Mbps)',
+                    'bw.total.help': 'Set this a little below your real upload speed.',
+                    'bw.max': 'Most per stream (Mbps)',
+                    'bw.max.help': '0 = no maximum: the first viewer may take everything, and keeps it until they stop. Around half the total leaves room for a second one.',
+                    'bw.min': 'Least per stream (Mbps)',
+                    'bw.full': 'When less than the minimum is left',
+                    'bw.full.minimum': 'Start anyway at the minimum',
+                    'bw.full.refuse': 'Do not start, say it is full',
+                    'bw.now': 'In use now: {used} of {total} Mbps',
+                    'bw.off': 'Sharing is off (or not saved yet).',
                     'save.err': 'Saving failed. Check the connection and try again.',
                     'ov.live.err': 'Could not load everything.',
                     'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
@@ -1236,6 +1284,20 @@
                     'sub.accounts': 'Accounts',
                     'pw.mark': 'Al gewijzigd',
                     'pw.mark.help': 'Klik op \u201cAl gewijzigd\u201d bij accounts waarvan je weet dat het wachtwoord eerder al is aangepast; die worden dan nooit verwijderd.',
+                    'sub.bandwidth': 'Gedeelde snelheid',
+                    'bw.grp': 'Gedeelde snelheid voor kijkers van buiten',
+                    'bw.help': 'Een nieuwe stream krijgt wat de lopende streams van het totaal overlaten. De snelheid wordt bepaald bij het <strong>starten</strong>; lopende streams veranderen niet. Kijkers thuis tellen niet mee. Past een bestand niet, dan zet Jellyfin het om (kost rekenkracht). De limiet per gebruiker blijft gelden: de laagste wint.',
+                    'bw.enabled': 'Snelheid delen',
+                    'bw.total': 'Totaal (Mbps)',
+                    'bw.total.help': 'Stel dit iets onder je echte uploadsnelheid in.',
+                    'bw.max': 'Maximum per stream (Mbps)',
+                    'bw.max.help': '0 = geen maximum: de eerste kijker mag alles pakken en houdt dat tot die stopt. Ongeveer de helft van het totaal laat ruimte voor een tweede.',
+                    'bw.min': 'Minimum per stream (Mbps)',
+                    'bw.full': 'Als er minder dan het minimum over is',
+                    'bw.full.minimum': 'Toch starten op het minimum',
+                    'bw.full.refuse': 'Niet starten, melden dat het vol is',
+                    'bw.now': 'Nu in gebruik: {used} van {total} Mbps',
+                    'bw.off': 'Delen staat uit (of is nog niet opgeslagen).',
                     'save.err': 'Opslaan is mislukt. Controleer de verbinding en probeer het opnieuw.',
                     'ov.live.err': 'Niet alles kon worden geladen.',
                     'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
@@ -1387,6 +1449,11 @@
             // ---------- Loading / saving the settings of the features (welcome has its own pair below) ----------
             function loadSettings(config) {
                 $('StreamLimitEnabled').checked = !!config.StreamLimitEnabled;
+                $('BandwidthEnabled').checked = !!config.BandwidthEnabled;
+                $('BandwidthTotalMbps').value = config.BandwidthTotalMbps === undefined ? 45 : config.BandwidthTotalMbps;
+                $('BandwidthMaxPerStreamMbps').value = config.BandwidthMaxPerStreamMbps || 0;
+                $('BandwidthMinPerStreamMbps').value = config.BandwidthMinPerStreamMbps === undefined ? 6 : config.BandwidthMinPerStreamMbps;
+                $('BandwidthWhenFull').value = config.BandwidthWhenFull === 'refuse' ? 'refuse' : 'minimum';
                 $('StreamLimitDryRun').checked = !!config.StreamLimitDryRun;
                 $('StreamLimitMaxExternalStreams').value = config.StreamLimitMaxExternalStreams;
                 $('StreamLimitExtraLocalNetworks').value = config.StreamLimitExtraLocalNetworks || '';
@@ -1425,6 +1492,12 @@
             function saveSettings(config) {
                 var limit = parseInt($('StreamLimitMaxExternalStreams').value, 10);
                 config.StreamLimitEnabled = $('StreamLimitEnabled').checked;
+                var num = function (id, fallback, low) { var v = parseFloat(String($(id).value).replace(',', '.')); v = isNaN(v) || v < low ? fallback : Math.min(v, 2000); $(id).value = v; return v; };
+                config.BandwidthEnabled = $('BandwidthEnabled').checked;
+                config.BandwidthTotalMbps = num('BandwidthTotalMbps', 45, 1);
+                config.BandwidthMaxPerStreamMbps = num('BandwidthMaxPerStreamMbps', 0, 0);
+                config.BandwidthMinPerStreamMbps = num('BandwidthMinPerStreamMbps', 6, 0.5);
+                config.BandwidthWhenFull = $('BandwidthWhenFull').value;
                 config.StreamLimitDryRun = $('StreamLimitDryRun').checked;
                 config.StreamLimitMaxExternalStreams = (isNaN(limit) || limit < 1) ? 1 : limit;
                 // Show right away the value that is really saved (1 for invalid input).
@@ -1625,7 +1698,22 @@
 
             // Live overview of who is watching (admin only). Built with textContent: names and titles are user data.
             var liveTimer = null;
+            function refreshBandwidth() {
+                if (!$('BwNow').offsetParent) { return; }   // only while the section is visible
+                ApiClient.getJSON(ApiClient.getUrl('HappyFin/StreamLimit/Bandwidth')).then(function (d) {
+                    $('BwNow').textContent = d.enabled ? t('bw.now').replace('{used}', d.used).replace('{total}', d.total) : t('bw.off');
+                    var box = $('BwRows'); box.textContent = '';
+                    (d.enabled ? d.rows : []).forEach(function (r) {
+                        var row = document.createElement('div'); row.className = 'hf-rank-row';
+                        var name = document.createElement('span'); name.className = 'hf-rank-name'; name.textContent = r.user;
+                        var val = document.createElement('span'); val.className = 'hf-rank-val'; val.textContent = r.mbps + ' Mbps';
+                        row.appendChild(name); row.appendChild(val); box.appendChild(row);
+                    });
+                }, function () { });
+            }
+
             function refreshLive() {
+                refreshBandwidth();
                 var box = $('StreamLimitLive');
                 if (!box || page.querySelector('[data-panel=streamlimit]').hidden) { return; }
                 ApiClient.getJSON(ApiClient.getUrl('HappyFin/StreamLimit/Status')).then(function (data) {

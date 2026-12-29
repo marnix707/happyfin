@@ -395,6 +395,15 @@ public sealed class StreamLimitService : BackgroundService
         return new WatcherInfo(session.UserName ?? string.Empty, title, session.DeviceName ?? string.Empty);
     }
 
+    /// <summary>Is this address outside the home network (same rules as the stream limit)? Unknown counts as at home.</summary>
+    public bool IsExternal(string? remoteEndPoint)
+    {
+        var config = _getConfig();
+        return config is not null
+            && LocalNetworkClassifier.TryParseAddress(remoteEndPoint, out var address)
+            && !GetClassifier(config).IsLocal(address);
+    }
+
     /// <summary>Everything that plays right now, as the plugin sees it (for the live overview on the settings page).</summary>
     public WatchingSnapshot GetSnapshot()
     {

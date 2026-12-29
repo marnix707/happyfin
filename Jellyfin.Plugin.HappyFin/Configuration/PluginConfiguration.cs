@@ -50,6 +50,23 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public string StreamLimitProxyNetworks { get; set; } = "100.64.0.0/10, 172.16.0.0/12, 127.0.0.0/8";
 
+    // ----- Shared bandwidth (dynamic bitrate for viewers outside the home network) -----
+
+    /// <summary>Off by default.</summary>
+    public bool BandwidthEnabled { get; set; }
+
+    /// <summary>Total upload that outside streams share, in Mbit/s.</summary>
+    public double BandwidthTotalMbps { get; set; } = 45;
+
+    /// <summary>Most one stream may take, in Mbit/s; 0 = no maximum.</summary>
+    public double BandwidthMaxPerStreamMbps { get; set; }
+
+    /// <summary>Least a new stream needs, in Mbit/s.</summary>
+    public double BandwidthMinPerStreamMbps { get; set; } = 6;
+
+    /// <summary>"minimum" = still give the minimum, "refuse" = do not start.</summary>
+    public string BandwidthWhenFull { get; set; } = "minimum";
+
     /// <summary>Of de kijker een melding krijgt vlak vóór de stream gestopt wordt.</summary>
     public bool StreamLimitNotifyViewer { get; set; } = true;
 

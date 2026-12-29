@@ -1,11 +1,13 @@
 using Jellyfin.Plugin.HappyFin.Services.Accounts;
 using Jellyfin.Plugin.HappyFin.Services.Announcement;
+using Jellyfin.Plugin.HappyFin.Services.Bandwidth;
 using Jellyfin.Plugin.HappyFin.Services.Statistics;
 using Jellyfin.Plugin.HappyFin.Services.StreamLimit;
 using Jellyfin.Plugin.HappyFin.Services.Subscriptions;
 using Jellyfin.Plugin.HappyFin.Services.Welcome;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.HappyFin;
@@ -45,6 +47,11 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         // Feature 6: subscriptions (access until a date) and per-user streaming limit
         serviceCollection.AddSingleton<SubscriptionService>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<SubscriptionService>());
+
+        // Shared bandwidth (part of the stream limit): lowers the bitrate in Jellyfin's PlaybackInfo request
+        serviceCollection.AddSingleton<BandwidthService>();
+        serviceCollection.AddSingleton<BandwidthFilter>();
+        serviceCollection.Configure<MvcOptions>(options => options.Filters.AddService<BandwidthFilter>());
 
         // Next features go here (each its own service in Services/<Name>/).
     }

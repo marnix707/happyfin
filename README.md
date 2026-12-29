@@ -304,6 +304,18 @@ transcode and your server needs the power for it. A change counts from the next 
 **Good to know.** The settings tabs are split into sections. Under *Accounts → Passwords*, **Already changed** marks an
 account whose password was changed before HappyFin started watching; it is then never removed for that.
 
+## Shared speed (dynamic bitrate)
+
+Under *Stream limit → Shared speed* (off by default) all viewers **outside** your network share one total, for example
+45 Mbps. A new stream gets what the running streams leave: nobody watching means up to 45, 10 in use means the next one
+gets 35. Settings: total, most per stream (0 = no maximum), least per stream, and what happens when less than that is
+left (start at the minimum, or refuse with a message).
+
+HappyFin does this by lowering the maximum bitrate in Jellyfin's own *PlaybackInfo* request; no user settings are
+changed. Limits: the speed is fixed when playback starts and running streams never change; a file that does not fit is
+transcoded; a player that skips PlaybackInfo and fetches a stream address directly is not limited. Which viewers count as
+outside follows the stream limit's *Networks* settings.
+
 ## Building
 
 Requires the **.NET 10 SDK**.
@@ -345,7 +357,8 @@ Jellyfin.Plugin.HappyFin/
 ├─ Services/Announcement/         feature 3: message to everyone who is online
 ├─ Services/Statistics/           feature 4: counting and history
 ├─ Services/Accounts/             feature 5: sharing hints, inactive accounts, password watch
-└─ Services/Subscriptions/        feature 6: access until a date, streaming limit per user
+├─ Services/Subscriptions/        feature 6: access until a date, streaming limit per user
+└─ Services/Bandwidth/            shared speed for viewers outside (part of the stream limit)
 tests/                            unit tests, plus service tests against a fake ISessionManager
 scripts/                          package.sh, update-manifest.py, check-private.sh, rename.sh
 build.yaml                        plugin metadata (used for the manifest)
