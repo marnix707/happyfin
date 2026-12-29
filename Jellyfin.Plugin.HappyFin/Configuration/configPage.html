@@ -790,7 +790,10 @@
                         </div>
                         <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="DonateText" data-i18n="dn.text"></label>
-                            <textarea id="DonateText" class="emby-textarea" rows="4" maxlength="600" style="width:100%;box-sizing:border-box"></textarea>
+                            <textarea id="DonateText" class="emby-textarea" rows="10" maxlength="2000" style="width:100%;box-sizing:border-box"></textarea>
+                        </div>
+                        <div class="hf-actions">
+                            <button id="DonatePreview" is="emby-button" type="button" class="raised emby-button"><span data-i18n="wm.preview"></span></button>
                         </div>
                         <div class="checkboxContainer">
                             <label class="emby-checkbox-label">
@@ -1050,6 +1053,7 @@
                     'dn.user': 'Account (optional)',
                     'dn.user.none': 'no account',
                     'dn.user.help': 'That user sees their own total in the savings card and gets a 💎 on their user button at the top right. The name below is only for the public thank-you list.',
+                    'dn.text.default': 'We are saving for more storage. Ask the host for a Tikkie.',
                     'save.err': 'Saving failed. Check the connection and try again.',
                     'ov.live.err': 'Could not load everything.',
                     'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
@@ -1393,6 +1397,7 @@
                     'dn.user': 'Account (optioneel)',
                     'dn.user.none': 'geen account',
                     'dn.user.help': 'Die gebruiker ziet zijn eigen totaal in de spaardoelkaart en krijgt een 💎 op zijn gebruikersknop rechtsboven. De naam hieronder is alleen voor de openbare bedanklijst.',
+                    'dn.text.default': 'We sparen voor meer opslagruimte. Vraag de host om een Tikkie.',
                     'save.err': 'Opslaan is mislukt. Controleer de verbinding en probeer het opnieuw.',
                     'ov.live.err': 'Niet alles kon worden geladen.',
                     'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
@@ -1710,8 +1715,9 @@
             });
 
             // Formatting toolbar: inserts the markup around the selection (or on the selected lines).
-            (function () {
-                var box = $('WelcomeText');
+            // Every multi-line text field gets the same toolbar as the welcome message.
+            var toolbarSource = $('WelcomeToolbar').cloneNode(true);
+            function addToolbar(box, bar) {
 
                 function replaceRange(start, end, text, selStart, selEnd) {
                     box.value = box.value.slice(0, start) + text + box.value.slice(end);
@@ -1750,18 +1756,26 @@
                     }
                 };
 
-                $('WelcomeToolbar').addEventListener('click', function (e) {
+                bar.addEventListener('click', function (e) {
                     var button = e.target.closest ? e.target.closest('[data-fmt]') : null;
                     if (button && actions[button.getAttribute('data-fmt')]) {
                         actions[button.getAttribute('data-fmt')]();
                     }
                 });
 
-                $('WelcomeColor').addEventListener('change', function () {
+                bar.querySelector('select').addEventListener('change', function () {
                     if (this.value) { wrap('[' + this.value + ']', '[/' + this.value + ']', 'text'); }
                     this.value = '';
                 });
-            })();
+            }
+            addToolbar($('WelcomeText'), $('WelcomeToolbar'));
+            ['StreamLimitMessageText', 'AnnText', 'SubscriptionMessageText', 'DonateText'].forEach(function (id) {
+                var bar = toolbarSource.cloneNode(true);
+                bar.removeAttribute('id');
+                bar.querySelector('select').removeAttribute('id');
+                $(id).parentNode.insertBefore(bar, $(id));
+                addToolbar($(id), bar);
+            });
 
             // Preview: loads the same script the web client uses and shows the screen with the values in the form.
             $('WelcomePreview').addEventListener('click', function () {
@@ -1770,6 +1784,21 @@
                         title: $('WelcomeTitle').value || t('wm.header.placeholder'),
                         text: $('WelcomeText').value || t('wm.text.placeholder'),
                         button: $('WelcomeButton').value || t('wm.button.placeholder')
+                    });
+                }
+                if (window.HappyFinWelcome) { run(); return; }
+                var script = document.createElement('script');
+                script.src = ApiClient.getUrl('HappyFin/Welcome/client.js');
+                script.onload = run;
+                document.head.appendChild(script);
+            });
+
+            $('DonatePreview').addEventListener('click', function () {
+                function run() {
+                    window.HappyFinWelcome.preview({
+                        title: $('DonateTitle').value || (lang === 'nl' ? 'Nieuwe opslag' : 'New storage'),
+                        text: $('DonateText').value || t('dn.text.default'),
+                        button: lang === 'nl' ? 'Sluiten' : 'Close'
                     });
                 }
                 if (window.HappyFinWelcome) { run(); return; }
