@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.17",
+        "changelog": "Savings goal: animated progress bar in the top bar with a donate link",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/marnix707/happyfin/releases/download/v0.1.1.17/HappyFin_0.1.1.17.zip",
+        "checksum": "8be78f8f6b204963cb783e713b068f37",
+        "timestamp": "2026-12-29T17:15:49Z"
+      },
+      {
         "version": "0.1.1.16",
         "changelog": "Stream limit: shared, dynamic speed for viewers outside the network",
         "targetAbi": "12.4.0.0",
