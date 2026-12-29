@@ -22,7 +22,9 @@ public class DonateController : ControllerBase
     public ActionResult<DonateDto> Get([FromQuery] string? lang)
     {
         Response.Headers.CacheControl = "no-store";
-        return _service.View(lang);
+        // LET OP: aanpassen aan 12.4 (claim name of the logged-in user).
+        _ = Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var userId);
+        return _service.View(lang, userId);
     }
 
     /// <summary>All gifts (admins only).</summary>

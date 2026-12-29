@@ -64,9 +64,6 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>The amount saved for, in euros.</summary>
     public decimal DonateGoalEuro { get; set; } = 200;
 
-    /// <summary>The admin's own payment link (https). Lives only in this server's settings.</summary>
-    public string DonateUrl { get; set; } = string.Empty;
-
     /// <summary>Show the names of the latest givers to all users.</summary>
     public bool DonateShowNames { get; set; }
 

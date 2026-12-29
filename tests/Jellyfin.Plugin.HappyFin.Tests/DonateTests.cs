@@ -34,21 +34,23 @@ public sealed class DonateTests
     }
 
     [Fact]
-    public void Only_https_links_reach_viewers_and_known_links_get_amount_buttons()
+    public void A_giver_sees_only_their_own_total_and_gets_the_diamond()
     {
+        var kim = Guid.NewGuid();
         var s = Build();
-        foreach (var bad in new[] { "javascript:alert(1)", "http://bunq.me/x", "https://a@bunq.me/x", "nonsense" })
-        {
-            _config.DonateUrl = bad;
-            Assert.Equal(string.Empty, s.View("nl").Url);
-        }
+        s.Add(new GiftRequest { Amount = 5, UserId = kim });
+        s.Add(new GiftRequest { Amount = 2.5m, UserId = kim });
+        s.Add(new GiftRequest { Amount = 20 });
+        Assert.Contains("\u20ac7,50", s.View("nl", kim).Mine);
+        Assert.True(s.View("nl", kim).Donor);
+        Assert.False(s.View("nl", Guid.NewGuid()).Donor);
+        Assert.False(s.View("nl").Donor);   // gifts without an account belong to nobody
+    }
 
-        _config.DonateUrl = "https://bunq.me/example";
-        Assert.Equal("https://bunq.me/example/2.5", s.View("nl").Quick[0].Url);
-        _config.DonateUrl = "https://paypal.me/example";
-        Assert.Equal("https://paypal.me/example/10EUR", s.View("nl").Quick[2].Url);
-        _config.DonateUrl = "https://example.org/pay";
-        Assert.Empty(s.View("nl").Quick);
+    [Fact]
+    public void The_default_text_says_to_ask_for_a_tikkie()
+    {
+        Assert.Contains("Vraag de host om een Tikkie", Build().View("nl").Text);
     }
 
     [Fact]

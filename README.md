@@ -319,10 +319,10 @@ outside follows the stream limit's *Networks* settings.
 ## Savings goal
 
 *Savings goal* tab (off by default): an animated progress bar in Jellyfin's top bar, for example for new storage. Clicking it
-opens a card with the amount, your text and a **Donate** button to **your own payment link** (https; bunq.me and PayPal.me
-links also get 2.50 / 5 / 10 euro buttons). HappyFin never handles money: you note received amounts yourself. Names of givers
-are only shown when you switch that on. Web client and TV web apps only; a TV shows the address to type on a phone.
-Data: `HappyFin.donations.json`.
+opens a card with the amount and your text; by default it says to **ask the host for a Tikkie** (a payment request). There
+are no payment links and HappyFin never handles money: you note received amounts yourself. Names of givers are only shown
+when you switch that on. Link a gift to an account and that user sees their own total in the card and a 💎 on their
+user button at the top right. Web client and TV web apps only. Data: `HappyFin.donations.json`.
 
 ## Building
 
@@ -367,7 +367,7 @@ Jellyfin.Plugin.HappyFin/
 ├─ Services/Accounts/             feature 5: sharing hints, inactive accounts, password watch
 ├─ Services/Subscriptions/        feature 6: access until a date, streaming limit per user
 ├─ Services/Bandwidth/            shared speed for viewers outside (part of the stream limit)
-└─ Services/Donate/               savings goal bar with a donate link
+└─ Services/Donate/               savings goal bar
 tests/                            unit tests, plus service tests against a fake ISessionManager
 scripts/                          package.sh, update-manifest.py, check-private.sh, rename.sh
 build.yaml                        plugin metadata (used for the manifest)

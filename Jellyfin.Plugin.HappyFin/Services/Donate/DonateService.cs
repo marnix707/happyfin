@@ -21,6 +21,10 @@ public sealed class Gift
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>The account of the giver (32 hex digits), or empty. Lets that user see their own gift.</summary>
+    [JsonPropertyName("userId")]
+    public string UserId { get; set; } = string.Empty;
+
     /// <summary>When it was noted.</summary>
     [JsonPropertyName("at")]
     public DateTimeOffset At { get; set; }
@@ -36,12 +40,11 @@ public sealed class GiftRequest
     /// <summary>Optional name.</summary>
     [JsonPropertyName("name")]
     public string? Name { get; set; }
-}
 
-/// <summary>A button that opens the payment page with the amount filled in.</summary>
-public sealed record QuickAmount(
-    [property: JsonPropertyName("label")] string Label,
-    [property: JsonPropertyName("url")] string Url);
+    /// <summary>Optional account of the giver.</summary>
+    [JsonPropertyName("userId")]
+    public Guid? UserId { get; set; }
+}
 
 /// <summary>What the web client draws. Texts and amounts are already in the viewer's language.</summary>
 public sealed record DonateDto(
@@ -50,16 +53,15 @@ public sealed record DonateDto(
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("percent")] int Percent,
     [property: JsonPropertyName("progress")] string Progress,
-    [property: JsonPropertyName("url")] string Url,
-    [property: JsonPropertyName("button")] string Button,
     [property: JsonPropertyName("close")] string Close,
-    [property: JsonPropertyName("quick")] IReadOnlyList<QuickAmount> Quick,
     [property: JsonPropertyName("supportersTitle")] string SupportersTitle,
-    [property: JsonPropertyName("supporters")] IReadOnlyList<string> Supporters);
+    [property: JsonPropertyName("supporters")] IReadOnlyList<string> Supporters,
+    [property: JsonPropertyName("donor")] bool Donor,
+    [property: JsonPropertyName("mine")] string Mine);
 
 /// <summary>
-/// Savings goal with a progress bar. HappyFin handles no money: the button opens the admin's own payment link and the
-/// admin notes what came in. Gifts are kept in a small file in the plugin folder.
+/// Savings goal with a progress bar. HappyFin handles no money: viewers are told to ask the host for a payment request
+/// (a "Tikkie") and the admin notes what came in. Gifts are kept in a small file in the plugin folder.
 /// </summary>
 public sealed class DonateService
 {
@@ -109,7 +111,7 @@ public sealed class DonateService
                 return "The list is full; remove old entries first.";
             }
 
-            var gift = new Gift { Id = Guid.NewGuid().ToString("N"), Amount = amount, Name = name.Length > 40 ? name[..40] : name, At = DateTimeOffset.UtcNow };
+            var gift = new Gift { Id = Guid.NewGuid().ToString("N"), Amount = amount, Name = name.Length > 40 ? name[..40] : name, UserId = request.UserId is { } id && id != Guid.Empty ? id.ToString("N") : string.Empty, At = DateTimeOffset.UtcNow };
             _data.Gifts.Add(gift);
             if (!Save())
             {
@@ -145,20 +147,23 @@ public sealed class DonateService
     }
 
     /// <summary>What a viewer sees.</summary>
-    public DonateDto View(string? language)
+    public DonateDto View(string? language, Guid userId = default)
     {
         var config = _getConfig();
         var dutch = language?.StartsWith("nl", StringComparison.OrdinalIgnoreCase) == true;
         if (config is not { DonateEnabled: true } || config.DonateGoalEuro <= 0)
         {
-            return new DonateDto(false, string.Empty, string.Empty, 0, string.Empty, string.Empty, string.Empty, string.Empty, [], string.Empty, []);
+            return new DonateDto(false, string.Empty, string.Empty, 0, string.Empty, string.Empty, string.Empty, [], false, string.Empty);
         }
 
         decimal raised;
+        decimal own;
         List<string> supporters;
         lock (_lock)
         {
             raised = Math.Max(0, _data.Gifts.Sum(g => g.Amount));
+            var key = userId == Guid.Empty ? null : userId.ToString("N");
+            own = _data.Gifts.Where(g => g.UserId == key).Sum(g => g.Amount);   // only ever the viewer's own total
             supporters = config.DonateShowNames
                 ? _data.Gifts.AsEnumerable().Reverse().Where(g => g.Amount > 0 && g.Name.Length > 0).Select(g => g.Name).Distinct().Take(5).ToList()
                 : [];
@@ -166,10 +171,9 @@ public sealed class DonateService
 
         var goal = config.DonateGoalEuro;
         var percent = (int)Math.Min(100, Math.Floor(raised / goal * 100));
-        var url = SafeUrl(config.DonateUrl);
         var title = string.IsNullOrWhiteSpace(config.DonateTitle) ? (dutch ? "Nieuwe opslag" : "New storage") : config.DonateTitle;
         var text = string.IsNullOrWhiteSpace(config.DonateText)
-            ? (dutch ? "We sparen voor meer opslagruimte, dus meer films en series. Wil je meehelpen? Alles is vrijwillig." : "We are saving for more storage, so more films and series. Want to help? Entirely voluntary.")
+            ? (dutch ? "We sparen voor meer opslagruimte, dus meer films en series. Wil je meehelpen? Vraag de host om een Tikkie. Alles is vrijwillig." : "We are saving for more storage, so more films and series. Want to help? Ask the host for a Tikkie (payment request). Entirely voluntary.")
             : config.DonateText;
         var progress = Euro(raised, dutch) + (dutch ? " van " : " of ") + Euro(goal, dutch);
         if (raised >= goal)
@@ -177,36 +181,8 @@ public sealed class DonateService
             progress += dutch ? " \u00b7 doel gehaald!" : " \u00b7 goal reached!";
         }
 
-        return new DonateDto(true, title, text, percent, progress, url, dutch ? "Doneren" : "Donate", dutch ? "Sluiten" : "Close",
-            Quick(url, dutch), dutch ? "Met dank aan" : "Thanks to", supporters);
-    }
-
-    /// <summary>Only https links are ever handed to viewers.</summary>
-    internal static string SafeUrl(string? value) =>
-        Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0
-            ? uri.AbsoluteUri
-            : string.Empty;
-
-    // paypal.me/<name> and bunq.me/<name> accept the amount as an extra part of the address.
-    private static IReadOnlyList<QuickAmount> Quick(string url, bool dutch)
-    {
-        if (url.Length == 0)
-        {
-            return [];
-        }
-
-        var uri = new Uri(url);
-        var host = uri.Host.StartsWith("www.", StringComparison.Ordinal) ? uri.Host[4..] : uri.Host;
-        var suffix = host switch { "paypal.me" => "EUR", "bunq.me" => string.Empty, _ => null };
-        var name = uri.AbsolutePath.Trim('/');
-        if (suffix is null || name.Length == 0 || name.Contains('/', StringComparison.Ordinal) || uri.Query.Length > 0)
-        {
-            return [];
-        }
-
-        return new[] { 2.5m, 5m, 10m }
-            .Select(a => new QuickAmount(Euro(a, dutch), $"https://{uri.Host}/{name}/{a.ToString(CultureInfo.InvariantCulture)}{suffix}"))
-            .ToList();
+        return new DonateDto(true, title, text, percent, progress, dutch ? "Sluiten" : "Close", dutch ? "Met dank aan" : "Thanks to", supporters, own > 0,
+            own > 0 ? "\U0001F48E " + (dutch ? "Jij hebt " + Euro(own, true) + " bijgedragen. Dank je!" : "You gave " + Euro(own, false) + ". Thank you!") : string.Empty);
     }
 
     private static string Euro(decimal value, bool dutch)

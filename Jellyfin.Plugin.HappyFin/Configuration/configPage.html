@@ -759,6 +759,11 @@
                             <label class="inputLabel inputLabelUnfocused" for="DnAmount" data-i18n="dn.amount"></label>
                             <input id="DnAmount" type="number" is="emby-input" step="0.01" />
                         </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="DnUser" data-i18n="dn.user"></label>
+                            <select id="DnUser" is="emby-select" class="emby-select-withcolor emby-select"></select>
+                            <div class="fieldDescription" data-i18n="dn.user.help"></div>
+                        </div>
                         <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="DnName" data-i18n="dn.name"></label>
                             <input id="DnName" type="text" is="emby-input" maxlength="40" />
@@ -778,11 +783,6 @@
                         <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="DonateGoalEuro" data-i18n="dn.goal"></label>
                             <input id="DonateGoalEuro" type="number" is="emby-input" min="1" step="0.01" />
-                        </div>
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="DonateUrl" data-i18n="dn.url"></label>
-                            <input id="DonateUrl" type="url" is="emby-input" maxlength="300" />
-                            <div class="fieldDescription" data-i18n="dn.url.help"></div>
                         </div>
                         <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="DonateTitle" data-i18n="dn.name.title"></label>
@@ -1034,7 +1034,7 @@
                     'bw.off': 'Sharing is off (or not saved yet).',
                     'sub.gifts': 'Gifts',
                     'dn.title': 'Savings goal',
-                    'dn.intro': 'A progress bar in the top bar of Jellyfin with a donate button. No money goes through HappyFin: the button opens your own payment link and you note here what came in.',
+                    'dn.intro': 'A progress bar in the top bar of Jellyfin. Clicking it tells viewers to ask you for a Tikkie. No money goes through HappyFin: you note here what came in.',
                     'dn.gifts.help': 'Saved <strong>at once</strong>. A negative amount corrects a mistake or books a purchase.',
                     'dn.amount': 'Amount (euro)',
                     'dn.name': 'Name (optional)',
@@ -1044,11 +1044,12 @@
                     'dn.need': 'Fill in an amount first.',
                     'dn.enabled': 'Show the savings goal to all users',
                     'dn.goal': 'Goal (euro)',
-                    'dn.url': 'Payment link (https)',
-                    'dn.url.help': 'For example a bunq.me or PayPal.me link (these also get buttons for 2.50, 5 and 10 euro), or any other https link. Note that a payment link usually shows your name. Empty = only the bar.',
                     'dn.name.title': 'Title (optional)',
                     'dn.text': 'Explanation (optional)',
                     'dn.names': 'Show the names of the latest givers to all users',
+                    'dn.user': 'Account (optional)',
+                    'dn.user.none': 'no account',
+                    'dn.user.help': 'That user sees their own total in the savings card and gets a 💎 on their user button at the top right. The name below is only for the public thank-you list.',
                     'save.err': 'Saving failed. Check the connection and try again.',
                     'ov.live.err': 'Could not load everything.',
                     'ov.ac': 'Spot accounts that may be shared and accounts nobody uses any more.',
@@ -1376,7 +1377,7 @@
                     'bw.off': 'Delen staat uit (of is nog niet opgeslagen).',
                     'sub.gifts': 'Giften',
                     'dn.title': 'Spaardoel',
-                    'dn.intro': 'Een voortgangsbalk bovenin Jellyfin met een doneerknop. Er loopt geen geld via HappyFin: de knop opent je eigen betaallink en jij noteert hier wat binnenkomt.',
+                    'dn.intro': 'Een voortgangsbalk bovenin Jellyfin. Wie erop klikt leest dat hij jou om een Tikkie kan vragen. Er loopt geen geld via HappyFin: jij noteert hier wat binnenkomt.',
                     'dn.gifts.help': 'Wordt <strong>meteen</strong> opgeslagen. Een negatief bedrag verbetert een fout of boekt een aankoop af.',
                     'dn.amount': 'Bedrag (euro)',
                     'dn.name': 'Naam (optioneel)',
@@ -1386,11 +1387,12 @@
                     'dn.need': 'Vul eerst een bedrag in.',
                     'dn.enabled': 'Spaardoel aan alle gebruikers tonen',
                     'dn.goal': 'Doel (euro)',
-                    'dn.url': 'Betaallink (https)',
-                    'dn.url.help': 'Bijvoorbeeld een bunq.me- of PayPal.me-link (die krijgen ook knoppen voor 2,50, 5 en 10 euro), of een andere https-link. Let op: een betaallink toont meestal je naam. Leeg = alleen de balk.',
                     'dn.name.title': 'Titel (optioneel)',
                     'dn.text': 'Uitleg (optioneel)',
                     'dn.names': 'Namen van de laatste gevers aan alle gebruikers tonen',
+                    'dn.user': 'Account (optioneel)',
+                    'dn.user.none': 'geen account',
+                    'dn.user.help': 'Die gebruiker ziet zijn eigen totaal in de spaardoelkaart en krijgt een 💎 op zijn gebruikersknop rechtsboven. De naam hieronder is alleen voor de openbare bedanklijst.',
                     'save.err': 'Opslaan is mislukt. Controleer de verbinding en probeer het opnieuw.',
                     'ov.live.err': 'Niet alles kon worden geladen.',
                     'ov.ac': 'Zie accounts die mogelijk gedeeld worden en accounts die niemand meer gebruikt.',
@@ -1544,7 +1546,6 @@
                 $('StreamLimitEnabled').checked = !!config.StreamLimitEnabled;
                 $('DonateEnabled').checked = !!config.DonateEnabled;
                 $('DonateGoalEuro').value = config.DonateGoalEuro === undefined ? 200 : config.DonateGoalEuro;
-                $('DonateUrl').value = config.DonateUrl || '';
                 $('DonateTitle').value = config.DonateTitle || '';
                 $('DonateText').value = config.DonateText || '';
                 $('DonateShowNames').checked = !!config.DonateShowNames;
@@ -1594,7 +1595,6 @@
                 var num = function (id, fallback, low) { var v = parseFloat(String($(id).value).replace(',', '.')); v = isNaN(v) || v < low ? fallback : Math.min(v, id === 'DonateGoalEuro' ? 1000000 : 2000); $(id).value = v; return v; };
                 config.DonateEnabled = $('DonateEnabled').checked;
                 config.DonateGoalEuro = num('DonateGoalEuro', 200, 1);
-                config.DonateUrl = $('DonateUrl').value.trim();
                 config.DonateTitle = $('DonateTitle').value;
                 config.DonateText = $('DonateText').value;
                 config.DonateShowNames = $('DonateShowNames').checked;
@@ -1823,12 +1823,21 @@
                     $('DnPill').className = 'hf-pill' + (d.show ? ' on' : '');
                     $('DnPill').textContent = d.show ? d.progress : t('pill.off');
                 }, fail);
-                ApiClient.getJSON(ApiClient.getUrl('HappyFin/Donate/Gifts')).then(function (rows) {
+                Promise.all([ApiClient.getJSON(ApiClient.getUrl('HappyFin/Donate/Gifts')), ApiClient.getUsers()]).then(function (r) {
+                    var rows = r[0], accounts = {};
+                    var select = $('DnUser'), chosen = select.value;
+                    select.textContent = '';
+                    var none = document.createElement('option'); none.value = ''; none.textContent = t('dn.user.none'); select.appendChild(none);
+                    r[1].forEach(function (u) {
+                        accounts[u.Id.replace(/-/g, '')] = u.Name;
+                        var o = document.createElement('option'); o.value = u.Id; o.textContent = u.Name; select.appendChild(o);
+                    });
+                    select.value = chosen;
                     var box = $('DnRows'); box.textContent = '';
                     rows.forEach(function (g) {
                         var row = document.createElement('div'); row.className = 'hf-rank-row';
                         var name = document.createElement('span'); name.className = 'hf-rank-name';
-                        name.textContent = '\u20ac' + g.amount + ' \u00b7 ' + (g.name || t('dn.anon'));
+                        name.textContent = '\u20ac' + g.amount + ' \u00b7 ' + (g.name || t('dn.anon')) + (accounts[g.userId] ? ' \ud83d\udc8e ' + accounts[g.userId] : '');
                         var val = document.createElement('span'); val.className = 'hf-rank-val'; val.textContent = new Date(g.at).toLocaleDateString();
                         var del = document.createElement('button'); del.type = 'button'; del.className = 'hf-mini'; del.textContent = t('dn.remove');
                         del.addEventListener('click', function () {
@@ -1841,8 +1850,8 @@
             $('DnAdd').addEventListener('click', function () {
                 var amount = parseFloat(String($('DnAmount').value).replace(',', '.'));
                 if (!amount) { $('DnResult').textContent = t('dn.need'); return; }
-                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HappyFin/Donate/Gifts'), data: JSON.stringify({ amount: amount, name: $('DnName').value }), contentType: 'application/json' }).then(function () {
-                    $('DnAmount').value = ''; $('DnName').value = ''; $('DnResult').textContent = t('su.saved'); refreshGifts();
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HappyFin/Donate/Gifts'), data: JSON.stringify({ amount: amount, name: $('DnName').value, userId: $('DnUser').value || null }), contentType: 'application/json' }).then(function () {
+                    $('DnAmount').value = ''; $('DnName').value = ''; $('DnUser').value = ''; $('DnResult').textContent = t('su.saved'); refreshGifts();
                 }, function () { $('DnResult').textContent = t('save.err'); });
             });
 

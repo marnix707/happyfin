@@ -570,6 +570,7 @@
         'padding:.35em .8em;border-radius:999px;border:1px solid var(--jt-accent-line,rgba(6,182,212,.35));cursor:pointer;',
         'background:var(--jt-accent-softer,rgba(6,182,212,.08));color:var(--jt-text,#f5f5f4);font:inherit;font-size:.82em;white-space:nowrap}',
         '.hf-goal:hover,.hf-goal:focus{outline:0;box-shadow:0 0 0 2px var(--jt-accent,#06b6d4)}',
+        '.hf-diamond{position:absolute;right:-.1em;bottom:-.1em;font-size:.6em;line-height:1;pointer-events:none}',
         '.hf-bar{display:inline-block;position:relative;overflow:hidden;width:7em;height:.6em;margin:0 .7em;border-radius:999px;',
         'background:rgba(255,255,255,.16)}',
         '.hf-fill{position:absolute;top:0;left:0;bottom:0;width:0;border-radius:999px;',
@@ -579,13 +580,6 @@
         'transition:width 1.6s cubic-bezier(.2,.8,.2,1);-webkit-animation:hfStripes .9s linear infinite;animation:hfStripes .9s linear infinite}',
         '.happyfin-welcome .hf-bar{display:block;width:100%;height:1.1em;margin:0 0 .6em;flex:none}',
         '.happyfin-welcome .hf-amount{margin:0 0 1em;font-size:1.25em;font-weight:700;color:var(--jt-text,#f5f5f4)}',
-        '.happyfin-welcome .hf-quick{display:-webkit-box;display:flex;flex-wrap:wrap;margin:0 0 .4em}',
-        '.happyfin-welcome .hf-link{display:block;text-align:center;text-decoration:none;margin:0 0 .6em;padding:.8em 1em;border-radius:999px;',
-        'font-weight:600;border:1px solid var(--jt-accent-line,rgba(6,182,212,.5));color:var(--jt-text,#f5f5f4)}',
-        '.happyfin-welcome .hf-quick .hf-link{-webkit-box-flex:1;flex:1 1 0;margin:0 .25em .6em}',
-        '.happyfin-welcome .hf-link.hf-main{border:0;color:#04121a;background:var(--jt-gradient,linear-gradient(135deg,#22d3ee,#06b6d4))}',
-        '.happyfin-welcome .hf-link:focus,.happyfin-welcome .hf-link:hover{outline:0;box-shadow:0 0 0 3px var(--jt-accent,#06b6d4)}',
-        '.happyfin-welcome .hf-url{margin:.2em 0 .9em;font-size:.85em;text-align:center;opacity:.7;word-break:break-all}',
         '@media (max-width:700px){.hf-goal{margin:0 .2em;padding:.35em .55em}.hf-goal .hf-bar{width:3em;margin:0 .4em 0 0}.hf-goal .hf-goal-text{display:none}}',
         '@-webkit-keyframes hfStripes{from{background-position:0 0}to{background-position:1em 0}}',
         '@keyframes hfStripes{from{background-position:0 0}to{background-position:1em 0}}',
@@ -598,6 +592,37 @@
         outer.appendChild(fill);
         setTimeout(function () { fill.style.width = percent + '%'; }, 60);   // from empty to the current level
         return outer;
+    }
+
+    function ensureGoalStyle() {
+        ensureStyle();
+        if (!document.getElementById(STYLE_ID + '-goal')) {
+            var style = el('style');
+            style.id = STYLE_ID + '-goal';
+            style.appendChild(document.createTextNode(DONATE_CSS));
+            document.head.appendChild(style);
+        }
+    }
+
+    // A diamond on the own user button (top right) for people who gave something.
+    // LET OP: aanpassen aan 12.4 (the user button: new layout and TV/classic layout).
+    function placeDiamond() {
+        var buttons = document.querySelectorAll('.MuiAppBar-root button[aria-controls="app-user-menu"], .skinHeader .headerUserButton');
+        for (var i = 0; i < buttons.length; i++) {
+            var badge = buttons[i].querySelector('.hf-diamond');
+            if (donate && donate.donor) {
+                if (!badge) {
+                    ensureGoalStyle();
+                    badge = el('span', 'hf-diamond');
+                    badge.textContent = '\uD83D\uDC8E';
+                    badge.setAttribute('aria-hidden', 'true');
+                    buttons[i].style.position = 'relative';
+                    buttons[i].appendChild(badge);
+                }
+            } else if (badge) {
+                badge.parentNode.removeChild(badge);
+            }
+        }
     }
 
     function removePill() {
@@ -628,13 +653,7 @@
             return;
         }
         removePill();
-        ensureStyle();
-        if (!document.getElementById(STYLE_ID + '-goal')) {
-            var style = el('style');
-            style.id = STYLE_ID + '-goal';
-            style.appendChild(document.createTextNode(DONATE_CSS));
-            document.head.appendChild(style);
-        }
+        ensureGoalStyle();
         var pill = el('button', 'hf-goal');
         pill.type = 'button';
         pill.title = donate.title + ': ' + donate.progress;
@@ -649,15 +668,6 @@
         pill.addEventListener('click', openGoal);
         slot.insertBefore(pill, slot.classList.contains('headerRight') ? slot.firstChild : slot.lastElementChild);
         donatePill = pill;
-    }
-
-    function link(cls, label, url) {
-        var a = el('a', cls);
-        a.href = url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = label;
-        return a;
     }
 
     function openGoal() {
@@ -680,6 +690,13 @@
         var amount = el('div', 'hf-amount');
         amount.textContent = data.progress + ' (' + data.percent + '%)';
         body.appendChild(amount);
+        if (data.mine) {
+            var mine = el('p');
+            var strong = el('strong');
+            strong.textContent = data.mine;
+            mine.appendChild(strong);
+            body.appendChild(mine);
+        }
         var message = el('div');
         render(data.text, message);
         body.appendChild(message);
@@ -689,19 +706,6 @@
             body.appendChild(thanks);
         }
         card.appendChild(body);
-        if (data.url) {
-            if (data.quick && data.quick.length) {
-                var quick = el('div', 'hf-quick');
-                for (var i = 0; i < data.quick.length; i++) {
-                    quick.appendChild(link('hf-link', data.quick[i].label, data.quick[i].url));
-                }
-                card.appendChild(quick);
-            }
-            card.appendChild(link('hf-link hf-main', data.button, data.url));
-            var address = el('div', 'hf-url');
-            address.textContent = data.url;   // a TV cannot open it: read it and type it on a phone
-            card.appendChild(address);
-        }
         var close = el('button', 'hf-btn');
         close.type = 'button';
         close.textContent = data.close;
@@ -738,7 +742,7 @@
             if ((e.keyCode >= 37 && e.keyCode <= 40) || e.keyCode === 9) {
                 e.preventDefault();
                 e.stopPropagation();
-                var items = root.querySelectorAll('a,button');
+                var items = root.querySelectorAll('button');
                 var at = Array.prototype.indexOf.call(items, document.activeElement);
                 var back = e.keyCode === 37 || e.keyCode === 38 || (e.keyCode === 9 && e.shiftKey);
                 items[(at + (back ? items.length - 1 : 1)) % items.length].focus();
@@ -761,10 +765,15 @@
             donate = null;
             donateUser = null;
             removePill();
+            placeDiamond();
             return;
         }
         donateAge++;
         if (c.getCurrentUserId() !== donateUser || donateAge >= 30) {   // once a minute
+            if (c.getCurrentUserId() !== donateUser) {
+                donate = null;   // never show the previous user's gift
+                removePill();
+            }
             donateUser = c.getCurrentUserId();
             donateAge = 0;
             try {
@@ -775,10 +784,12 @@
                         removePill();
                     }
                     placePill();
+                    placeDiamond();
                 }, function () { });
             } catch (ignore) { /* next round */ }
         }
         placePill();   // the app redraws its top bar now and then
+        placeDiamond();
     }
 
     // ---------------------------------------------------------------- public API (used by the settings page preview)
